@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: battery
+      POSTGRES_PASSWORD: battery_dev_password
+      POSTGRES_DB: battery_shop
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - battery_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U battery -d battery_shop"]
+      interval: 5s
+      retries: 10
+volumes:
+  battery_pgdata:
