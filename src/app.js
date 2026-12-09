@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { config } from './lib/config.js';
 import { errorHandler } from './lib/http.js';
+import { prisma } from './lib/db.js';
+import { configureWeb, createWebRouter } from './routes/web.js';
 import auth from './routes/auth.js';
 import products from './routes/products.js';
 import cart from './routes/cart.js';
@@ -16,8 +18,21 @@ import swaggerUi from 'swagger-ui-express';
 import { existsSync, readFileSync } from 'node:fs';
 export const app = express();
 app.disable('x-powered-by');
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      // Website: product photos may be hosted anywhere over https (the admin API accepts any image URL).
+      'img-src': ["'self'", 'data:', 'https:'],
+      // Helmet's default upgrades every request to https, which breaks http://localhost development.
+      // It stays on in production.
+      ...(process.env.NODE_ENV === 'production' ? {} : { 'upgrade-insecure-requests': null }),
+    },
+  },
+}));
 app.use(cors({ origin: config.corsOrigin.split(',').map(s => s.trim()) }));
+// Website: EJS view engine and static files (public/). The pages themselves are mounted below.
+configureWeb(app);
 app.use('/api/webhooks', express.raw({ type: 'application/json', limit: '256kb' }), webhookRouter);
 app.use(express.json({ limit: '64kb' }));
 // Swagger documentation - development only
@@ -66,5 +81,8 @@ app.get('/health', (req, res) => {
 
   res.json({ ok: true });
 });
+// Website pages. Mounted after every API route so /api/* behaviour is unchanged,
+// and before the JSON 404 below (the web router leaves unknown /api paths to it).
+app.use(createWebRouter(prisma));
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 app.use(errorHandler);

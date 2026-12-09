@@ -1,0 +1,8 @@
+<%# params: id, title, text (optional), action { href, label } (optional) %>
+<div class="section-heading">
+  <div class="section-heading__main">
+    <h2 class="section-heading__title"<% if (locals.id) { %> id="<%= locals.id %>"<% } %>><%= locals.title %></h2>
+    <% if (locals.text) { %><p class="section-heading__text"><%= locals.text %></p><% } %>
+  </div>
+  <% if (locals.action) { %><a class="section-heading__action" href="<%= locals.action.href %>"><%= locals.action.label %></a><% } %>
+</div>

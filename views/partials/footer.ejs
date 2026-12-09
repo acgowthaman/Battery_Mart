@@ -1,0 +1,39 @@
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-block">
+        <p class="footer-brand"><%= shop.name %></p>
+        <% if (shop.description) { %><p class="footer-text"><%= shop.description %></p><% } %>
+      </div>
+
+      <nav class="footer-block" aria-label="Footer">
+        <h2 class="footer-title">Pages</h2>
+        <ul class="footer-list">
+          <li><a class="footer-link" href="/">Home</a></li>
+          <li><a class="footer-link" href="/products">Products</a></li>
+          <li><a class="footer-link" href="/about">About</a></li>
+          <li><a class="footer-link" href="/contact">Contact</a></li>
+        </ul>
+      </nav>
+
+      <% if (shop.phone || shop.whatsapp || shop.address.length || shop.hours.length) { %>
+        <div class="footer-block">
+          <h2 class="footer-title">Contact</h2>
+          <ul class="footer-list">
+            <% if (shop.phone) { %><li><a class="footer-link" href="<%= telHref %>">Call <%= shop.phone.display %></a></li><% } %>
+            <% if (shop.whatsapp) { %>
+              <li><a class="footer-link" href="<%= whatsappUrl(GENERAL_ENQUIRY_TEXT) %>" target="_blank" rel="noopener noreferrer">WhatsApp<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+            <% } %>
+          </ul>
+          <% if (shop.address.length) { %>
+            <address class="footer-text footer-address"><% shop.address.forEach((line) => { %><span><%= line %></span><% }) %></address>
+          <% } %>
+          <% if (shop.hours.length) { %>
+            <p class="footer-text footer-hours"><% shop.hours.forEach((line) => { %><span><%= line %></span><% }) %></p>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+    <p class="footer-legal">&copy; <%= new Date().getFullYear() %> <%= shop.name %></p>
+  </div>
+</footer>

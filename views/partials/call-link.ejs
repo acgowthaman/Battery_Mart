@@ -1,0 +1,4 @@
+<%# params: label, variant ('primary' | 'secondary'), small (bool), showNumber (bool) %>
+<% if (shop.phone) { %>
+  <a class="button button--<%= locals.variant || 'secondary' %><%= locals.small ? ' button--small' : '' %>" href="<%= telHref %>"><%= locals.label || 'Call the shop' %><% if (locals.showNumber) { %>&nbsp;<%= shop.phone.display %><% } %></a>
+<% } %>

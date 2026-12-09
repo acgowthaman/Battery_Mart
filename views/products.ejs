@@ -1,0 +1,72 @@
+<section class="page-head">
+  <div class="container">
+    <h1 class="page-head__title"><%= heading %></h1>
+    <p class="page-head__lead">
+      Browse by category or search by brand or model.<% if (shop.enquiry) { %> Ask the shop about anything you find <%= shop.enquiry %>.<% } %>
+    </p>
+  </div>
+</section>
+
+<div class="container catalogue">
+  <aside class="catalogue__filters" aria-label="Filter products">
+    <form class="filters" method="get" action="/products" role="search">
+      <div class="filters__fields">
+        <div class="field">
+          <label class="field__label" for="filter-q">Search</label>
+          <input class="field__control" id="filter-q" type="search" name="q" value="<%= filters.q %>" maxlength="100" placeholder="Brand, name or model" autocomplete="off">
+        </div>
+        <% if (brands.length > 1) { %>
+          <div class="field">
+            <label class="field__label" for="filter-brand">Brand</label>
+            <select class="field__control" id="filter-brand" name="brand">
+              <option value="">All brands</option>
+              <% brands.forEach((name) => { %>
+                <option value="<%= name %>"<% if (filters.brand && filters.brand.toLowerCase() === name.toLowerCase()) { %> selected<% } %>><%= name %></option>
+              <% }) %>
+            </select>
+          </div>
+        <% } %>
+        <% if (filters.category) { %><input type="hidden" name="category" value="<%= filters.category %>"><% } %>
+        <button class="button button--primary filters__submit" type="submit">Search</button>
+      </div>
+    </form>
+
+    <% if (categories.length) { %>
+      <nav class="category-filter" aria-labelledby="category-filter-title">
+        <h2 class="category-filter__title" id="category-filter-title">Categories</h2>
+        <ul class="category-filter__list">
+          <li><a class="category-filter__link" href="<%= buildUrl('/products', { brand: filters.brand, q: filters.q }) %>"<% if (!filters.category) { %> aria-current="true"<% } %>>All products</a></li>
+          <% categories.forEach((item) => { %>
+            <li><a class="category-filter__link" href="<%= buildUrl('/products', { category: item.slug, brand: filters.brand, q: filters.q }) %>"<% if (filters.category === item.slug) { %> aria-current="true"<% } %>><%= item.name %></a></li>
+          <% }) %>
+        </ul>
+      </nav>
+    <% } %>
+  </aside>
+
+  <section class="catalogue__results" aria-labelledby="results-title">
+    <h2 class="visually-hidden" id="results-title">Results</h2>
+
+    <% if (catalogueIsEmpty) { %>
+      <%- include('partials/empty-state', {
+        title: 'No products are listed right now',
+        text: shop.enquiry ? `Ask the shop what batteries are available ${shop.enquiry}.` : 'Please check back soon.',
+        showContact: true
+      }) %>
+    <% } else if (!products.length) { %>
+      <%- include('partials/empty-state', {
+        title: 'No products match these filters',
+        text: 'Try a different search, or clear the filters to see every product.',
+        actions: [{ href: '/products', label: 'Browse all products', primary: true }],
+        showContact: false
+      }) %>
+    <% } else { %>
+      <div class="results-head">
+        <p class="results-head__count"><%= total %> <%= total === 1 ? 'product' : 'products' %><% if (selectedCategory) { %> in <%= selectedCategory.name %><% } %><% if (filters.q) { %> matching &ldquo;<%= filters.q %>&rdquo;<% } %><% if (filters.brand) { %> from <%= filters.brand %><% } %></p>
+        <% if (hasFilters) { %><a class="results-head__clear" href="/products">Clear filters</a><% } %>
+      </div>
+      <%- include('partials/product-grid', { products, eagerFirst: true }) %>
+      <%- include('partials/pagination', { currentPage, totalPages, basePath: '/products', query: filters }) %>
+    <% } %>
+  </section>
+</div>

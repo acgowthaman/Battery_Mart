@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <% const pageTitle = title ? `${title} | ${shop.name}` : shop.name; %>
+  <% const pageDescription = description || shop.description; %>
+  <title><%= pageTitle %></title>
+  <% if (pageDescription) { %><meta name="description" content="<%= pageDescription %>"><% } %>
+  <% if (robots) { %><meta name="robots" content="<%= robots %>"><% } %>
+  <% if (canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
+  <meta property="og:site_name" content="<%= shop.name %>">
+  <meta property="og:type" content="<%= ogType %>">
+  <meta property="og:title" content="<%= pageTitle %>">
+  <% if (pageDescription) { %><meta property="og:description" content="<%= pageDescription %>"><% } %>
+  <% if (canonical) { %><meta property="og:url" content="<%= canonical %>"><% } %>
+  <% if (ogImage) { %><meta property="og:image" content="<%= ogImage %>"><% } %>
+  <% if (shop.logo) { %><link rel="icon" href="<%= shop.logo %>"><% } %>
+  <link rel="stylesheet" href="/css/style.css?v=<%= assetVersion %>">
+  <script src="/js/main.js?v=<%= assetVersion %>"></script>
+</head>
+<body<% if (bodyClass) { %> class="<%= bodyClass %>"<% } %>>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <%- include('../partials/header') %>
+  <main id="main" tabindex="-1">
+<%- body %>
+  </main>
+  <%- include('../partials/footer') %>
+</body>
+</html>

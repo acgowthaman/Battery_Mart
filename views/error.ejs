@@ -1,0 +1,11 @@
+<section class="section section--page">
+  <div class="container">
+    <%- include('partials/empty-state', {
+      level: 1,
+      title: 'Something went wrong',
+      text: shop.enquiry ? `The page could not be loaded. Try again in a moment, or ask the shop ${shop.enquiry}.` : 'The page could not be loaded. Try again in a moment.',
+      actions: [{ href: '/', label: 'Go to the home page', primary: true }],
+      showContact: true
+    }) %>
+  </div>
+</section>

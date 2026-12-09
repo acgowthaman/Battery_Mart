@@ -1,0 +1,16 @@
+<%# params: product, size ('card' | 'detail'), eager (boolean) %>
+<%
+  const imageSize = locals.size || 'card';
+  const hasPhoto = Boolean(locals.product.imageUrl);
+  const imageSrc = hasPhoto ? locals.product.imageUrl : '/images/product-placeholder.svg';
+%>
+<div class="product-image product-image--<%= imageSize %>">
+  <img
+    src="<%= imageSrc %>"
+    alt="<%= hasPhoto && imageSize === 'detail' ? locals.product.name : '' %>"
+    width="600" height="600"
+    loading="<%= locals.eager ? 'eager' : 'lazy' %>"
+    decoding="async"<% if (locals.eager) { %>
+    fetchpriority="high"<% } %>
+    data-fallback="/images/product-placeholder.svg">
+</div>

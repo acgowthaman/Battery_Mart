@@ -1,0 +1,36 @@
+<%
+  const navItems = [
+    { key: 'home', href: '/', label: 'Home' },
+    { key: 'products', href: '/products', label: 'Products' },
+    { key: 'about', href: '/about', label: 'About' },
+    { key: 'contact', href: '/contact', label: 'Contact' },
+  ];
+%>
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="/">
+      <% if (shop.logo) { %>
+        <img class="brand__logo" src="<%= shop.logo %>" alt="<%= shop.name %>" height="40">
+      <% } else { %>
+        <span class="brand__name"><%= shop.name %></span>
+      <% } %>
+    </a>
+
+    <button class="menu-button" type="button" data-menu-button aria-expanded="false" aria-controls="site-nav">
+      <span data-menu-label>Menu</span>
+    </button>
+
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul class="site-nav__list">
+        <% navItems.forEach((item) => { %>
+          <li><a class="site-nav__link" href="<%= item.href %>"<% if (activeNav === item.key) { %> aria-current="page"<% } %>><%= item.label %></a></li>
+        <% }) %>
+        <% if (shop.phone) { %>
+          <li class="site-nav__call">
+            <a class="button button--secondary button--small" href="<%= telHref %>">Call<span class="call-number">&nbsp;<%= shop.phone.display %></span></a>
+          </li>
+        <% } %>
+      </ul>
+    </nav>
+  </div>
+</header>

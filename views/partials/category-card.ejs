@@ -1,0 +1,5 @@
+<%# params: category { name, slug, count } %>
+<a class="category-card" href="<%= buildUrl('/products', { category: locals.category.slug }) %>">
+  <span class="category-card__name"><%= locals.category.name %></span>
+  <span class="category-card__count"><%= locals.category.count %> <%= locals.category.count === 1 ? 'product' : 'products' %></span>
+</a>

@@ -1,0 +1,8 @@
+<%# params: message, label, variant ('primary' | 'secondary' | 'strip'), small (bool), context (product name for screen readers) %>
+<% if (shop.whatsapp) { %>
+  <%
+    const waKind = locals.variant || 'primary';
+    const waClass = waKind === 'strip' ? 'ask-link' : `button button--${waKind}${locals.small ? ' button--small' : ''}`;
+  %>
+  <a class="<%= waClass %>" href="<%= whatsappUrl(locals.message || GENERAL_ENQUIRY_TEXT) %>" target="_blank" rel="noopener noreferrer"><%= locals.label || 'Ask on WhatsApp' %><% if (locals.context) { %><span class="visually-hidden"> about <%= locals.context %></span><% } %><span class="visually-hidden"> (opens in a new tab)</span></a>
+<% } %>

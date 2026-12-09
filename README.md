@@ -14,6 +14,12 @@ Node.js 20+, Express, PostgreSQL, Prisma 6, Razorpay. All amounts are **integer 
 
 To create an admin for a **fresh database**, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) in your local environment before `npm run db:seed`. The seed does not promote an existing customer to admin. Never commit admin credentials.
 
+## Website
+
+The same server also serves the public product catalogue (Home, Products, Product details, About, Contact) at `/`.
+It is server-rendered with EJS and reads from the existing database. Set the shop's phone, WhatsApp number and address in `.env`;
+see [docs/frontend.md](docs/frontend.md) and `FEdesign.md`. The `/api/*` endpoints below are unchanged.
+
 ## Razorpay configuration
 
 Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in `.env`. Configure the Razorpay dashboard webhook URL `https://YOUR_DOMAIN/api/webhooks/razorpay` and subscribe to `payment.captured`. Configure auto-capture in your Razorpay account. Use test keys before going live. The webhook receives the original raw request body and verifies its HMAC signature. The browser should call `/api/payments/verify` after checkout and poll `/api/orders/:id` for the final status. Never trust client-reported payment success.

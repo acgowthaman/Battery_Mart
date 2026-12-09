@@ -1,0 +1,86 @@
+<section class="hero<%= shop.heroImage ? ' hero--with-image' : '' %>">
+  <div class="container hero__inner">
+    <div class="hero__text">
+      <h1 class="hero__title">Find the right battery</h1>
+      <p class="hero__lead">
+        Browse the <%= shop.name %> catalogue<% if (shop.enquiry) { %>, then ask the shop about any battery <%= shop.enquiry %><% } %>.
+      </p>
+      <div class="hero__actions">
+        <a class="button button--primary" href="/products">Browse products</a>
+        <% if (shop.whatsapp) { %>
+          <%- include('partials/whatsapp-link', { message: GENERAL_ENQUIRY_TEXT, label: 'Ask on WhatsApp', variant: 'secondary' }) %>
+        <% } else { %>
+          <%- include('partials/call-link', { label: 'Call the shop', variant: 'secondary' }) %>
+        <% } %>
+      </div>
+    </div>
+    <% if (shop.heroImage) { %>
+      <div class="hero__media">
+        <img src="<%= shop.heroImage %>" alt="" width="800" height="600" fetchpriority="high">
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<% if (!products.length) { %>
+  <section class="section">
+    <div class="container">
+      <%- include('partials/empty-state', {
+        title: 'No products are listed right now',
+        text: shop.enquiry ? `Ask the shop what batteries are available ${shop.enquiry}.` : 'Please check back soon.',
+        showContact: true
+      }) %>
+    </div>
+  </section>
+<% } else { %>
+  <% if (categories.length) { %>
+    <section class="section" aria-labelledby="categories-title">
+      <div class="container">
+        <%- include('partials/section-heading', { id: 'categories-title', title: 'Shop by category', action: { href: '/products', label: `View all ${total} products` } }) %>
+        <ul class="category-grid">
+          <% categories.forEach((item) => { %>
+            <li><%- include('partials/category-card', { category: item }) %></li>
+          <% }) %>
+        </ul>
+      </div>
+    </section>
+  <% } %>
+
+  <section class="section<%= categories.length ? ' section--flush-top' : '' %>" aria-labelledby="latest-title">
+    <div class="container">
+      <%- include('partials/section-heading', { id: 'latest-title', title: 'Latest products', action: total > products.length ? { href: '/products', label: 'See all products' } : null }) %>
+      <%- include('partials/product-grid', { products }) %>
+    </div>
+  </section>
+<% } %>
+
+<% if (shop.highlights.length) { %>
+  <section class="section section--surface" aria-labelledby="facts-title">
+    <div class="container">
+      <%- include('partials/section-heading', { id: 'facts-title', title: 'Good to know' }) %>
+      <ul class="facts">
+        <% shop.highlights.forEach((fact) => { %>
+          <li class="facts__item">
+            <h3 class="facts__title"><%= fact.title %></h3>
+            <% if (fact.text) { %><p class="facts__text"><%= fact.text %></p><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </section>
+<% } %>
+
+<% if (shop.whatsapp || shop.phone) { %>
+  <section class="section" aria-labelledby="cta-title">
+    <div class="container cta">
+      <div class="cta__text">
+        <h2 class="cta__title" id="cta-title">Ask about a battery</h2>
+        <p class="cta__lead">Send the battery name or your vehicle's make and model <%= shop.enquiry %>.</p>
+      </div>
+      <div class="cta__actions">
+        <%- include('partials/whatsapp-link', { message: GENERAL_ENQUIRY_TEXT, label: 'Ask on WhatsApp', variant: 'primary' }) %>
+        <%- include('partials/call-link', { label: 'Call the shop', variant: 'secondary', showNumber: true }) %>
+      </div>
+    </div>
+  </section>
+<% } %>

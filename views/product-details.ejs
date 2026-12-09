@@ -1,0 +1,62 @@
+<%
+  const detailPrice = formatPrice(product.pricePaise);
+  const descriptionParagraphs = toParagraphs(product.description);
+  const hasChannels = Boolean(shop.whatsapp || shop.phone);
+%>
+<div class="container">
+  <%- include('partials/breadcrumbs', { items: [
+    { label: 'Home', href: '/' },
+    { label: 'Products', href: '/products' },
+    { label: product.category.name, href: buildUrl('/products', { category: product.category.slug }) },
+    { label: product.name }
+  ] }) %>
+
+  <article class="product-detail">
+    <div class="product-detail__media">
+      <%- include('partials/product-image', { product, size: 'detail', eager: true }) %>
+    </div>
+
+    <div class="product-detail__info">
+      <p class="product-detail__brand"><%= product.brand %></p>
+      <h1 class="product-detail__title"><%= product.name %></h1>
+      <p class="product-detail__price"><%= detailPrice || 'Ask for price' %></p>
+      <% if (shop.showStock) { %><p class="product-detail__stock"><%= stockLabel(product.stock) %></p><% } %>
+
+      <% if (hasChannels) { %>
+        <section class="enquiry" aria-labelledby="enquiry-title">
+          <h2 class="enquiry__title" id="enquiry-title">Ask about this battery</h2>
+          <p class="enquiry__text">Message or call the shop to check availability. If you need to know whether it fits your vehicle, share the make, model and year.</p>
+          <div class="enquiry__actions">
+            <%- include('partials/whatsapp-link', { message: productEnquiryText(product), label: 'Ask on WhatsApp', variant: 'primary', context: product.name }) %>
+            <%- include('partials/call-link', { label: 'Call the shop', variant: 'secondary', showNumber: true }) %>
+          </div>
+        </section>
+      <% } %>
+
+      <% if (descriptionParagraphs.length) { %>
+        <section class="product-detail__section" aria-labelledby="description-title">
+          <h2 class="product-detail__heading" id="description-title">Description</h2>
+          <% descriptionParagraphs.forEach((paragraph) => { %><p class="prose"><%= paragraph %></p><% }) %>
+        </section>
+      <% } %>
+
+      <section class="product-detail__section" aria-labelledby="details-title">
+        <h2 class="product-detail__heading" id="details-title">Details</h2>
+        <dl class="detail-list">
+          <div class="detail-list__row"><dt>Brand</dt><dd><%= product.brand %></dd></div>
+          <div class="detail-list__row"><dt>Model / SKU</dt><dd><%= product.sku %></dd></div>
+          <div class="detail-list__row"><dt>Category</dt><dd><a href="<%= buildUrl('/products', { category: product.category.slug }) %>"><%= product.category.name %></a></dd></div>
+        </dl>
+      </section>
+
+      <p class="product-detail__back"><a href="/products">Back to all products</a></p>
+    </div>
+  </article>
+</div>
+
+<% if (hasChannels) { %>
+  <div class="enquiry-bar" role="group" aria-label="Enquire about this product">
+    <%- include('partials/call-link', { label: 'Call', variant: 'secondary' }) %>
+    <%- include('partials/whatsapp-link', { message: productEnquiryText(product), label: 'WhatsApp', variant: 'primary', context: product.name }) %>
+  </div>
+<% } %>

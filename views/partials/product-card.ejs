@@ -1,0 +1,23 @@
+<%# params: product, eager (boolean) %>
+<% const cardPrice = formatPrice(locals.product.pricePaise); %>
+<article class="product-card">
+  <div class="product-card__media">
+    <%- include('product-image', { product: locals.product, size: 'card', eager: locals.eager }) %>
+  </div>
+  <div class="product-card__body">
+    <p class="product-card__meta">
+      <span class="product-card__brand"><%= locals.product.brand %></span>
+      <span class="product-card__sku"><%= locals.product.sku %></span>
+    </p>
+    <h3 class="product-card__title">
+      <a class="product-card__link" href="/products/<%= locals.product.slug %>"><%= locals.product.name %></a>
+    </h3>
+    <p class="product-card__price"><%= cardPrice || 'Ask for price' %></p>
+    <% if (shop.showStock) { %><p class="product-card__stock"><%= stockLabel(locals.product.stock) %></p><% } %>
+  </div>
+  <% if (shop.whatsapp) { %>
+    <div class="product-card__footer">
+      <%- include('whatsapp-link', { message: productEnquiryText(locals.product), label: 'Ask on WhatsApp', variant: 'strip', context: locals.product.name }) %>
+    </div>
+  <% } %>
+</article>

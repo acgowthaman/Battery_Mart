@@ -1,0 +1,6 @@
+<%# params: products, eagerFirst (boolean) %>
+<ul class="product-grid">
+  <% locals.products.forEach((item, index) => { %>
+    <li><%- include('product-card', { product: item, eager: Boolean(locals.eagerFirst) && index < 4 }) %></li>
+  <% }) %>
+</ul>

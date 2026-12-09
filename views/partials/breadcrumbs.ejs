@@ -1,0 +1,14 @@
+<%# params: items [{ label, href? }] - the last item is the current page %>
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <ol class="breadcrumbs__list">
+    <% locals.items.forEach((crumb, index) => { %>
+      <li class="breadcrumbs__item">
+        <% if (crumb.href && index < locals.items.length - 1) { %>
+          <a href="<%= crumb.href %>"><%= crumb.label %></a>
+        <% } else { %>
+          <span aria-current="page"><%= crumb.label %></span>
+        <% } %>
+      </li>
+    <% }) %>
+  </ol>
+</nav>

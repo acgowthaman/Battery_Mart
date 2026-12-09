@@ -1,0 +1,10 @@
+<section class="section section--page">
+  <div class="container">
+    <%- include('partials/empty-state', {
+      level: 1,
+      title: 'Page not found',
+      text: 'This page or product is not available. It may have been removed, or the link may be incorrect.',
+      actions: [{ href: '/products', label: 'Browse products', primary: true }, { href: '/', label: 'Go to the home page' }]
+    }) %>
+  </div>
+</section>

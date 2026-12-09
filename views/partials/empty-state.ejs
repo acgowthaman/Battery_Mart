@@ -1,0 +1,15 @@
+<%# params: title, text, actions [{ href, label, primary }], showContact (adds WhatsApp / call buttons when configured), level (heading level, default 2) %>
+<% const emptyLevel = locals.level || 2; %>
+<div class="empty-state">
+  <h<%= emptyLevel %> class="empty-state__title"><%= locals.title %></h<%= emptyLevel %>>
+  <% if (locals.text) { %><p class="empty-state__text"><%= locals.text %></p><% } %>
+  <div class="empty-state__actions">
+    <% (locals.actions || []).forEach((action) => { %>
+      <a class="button button--<%= action.primary ? 'primary' : 'secondary' %>" href="<%= action.href %>"><%= action.label %></a>
+    <% }) %>
+    <% if (locals.showContact) { %>
+      <%- include('whatsapp-link', { message: GENERAL_ENQUIRY_TEXT, label: 'Ask on WhatsApp', variant: 'secondary' }) %>
+      <%- include('call-link', { label: 'Call the shop', variant: 'secondary' }) %>
+    <% } %>
+  </div>
+</div>

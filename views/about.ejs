@@ -1,0 +1,38 @@
+<section class="page-head">
+  <div class="container">
+    <h1 class="page-head__title">About <%= shop.name %></h1>
+  </div>
+</section>
+
+<section class="section section--page">
+  <div class="container two-col">
+    <div class="two-col__main">
+      <% if (shop.about.length) { %>
+        <% shop.about.forEach((paragraph) => { %><p class="prose"><%= paragraph %></p><% }) %>
+      <% } else if (catalogue && catalogue.total > 0) { %>
+        <p class="prose">
+          The <%= shop.name %> catalogue lists <%= catalogue.total %> <%= catalogue.total === 1 ? 'battery' : 'batteries' %>
+          in <%= catalogue.categories.length %> <%= catalogue.categories.length === 1 ? 'category' : 'categories' %>:
+          <%= catalogue.categories.map((item) => item.name).join(', ') %>.
+        </p>
+        <% if (shop.enquiry) { %><p class="prose">To check availability or whether a battery fits your vehicle, ask the shop <%= shop.enquiry %>.</p><% } %>
+      <% } else { %>
+        <p class="prose">Contact the shop to ask about the batteries it offers.</p>
+      <% } %>
+      <p class="about__actions"><a class="button button--primary" href="/products">Browse products</a></p>
+    </div>
+
+    <% if (shop.address.length || shop.hours.length || shop.directionsUrl) { %>
+      <aside class="two-col__side" aria-labelledby="visit-title">
+        <h2 class="panel-title" id="visit-title">Visit the shop</h2>
+        <dl class="detail-list">
+          <% if (shop.address.length) { %><div class="detail-list__row"><dt>Address</dt><dd><address class="address"><% shop.address.forEach((line) => { %><span><%= line %></span><% }) %></address></dd></div><% } %>
+          <% if (shop.hours.length) { %><div class="detail-list__row"><dt>Opening hours</dt><dd class="stack"><% shop.hours.forEach((line) => { %><span><%= line %></span><% }) %></dd></div><% } %>
+        </dl>
+        <% if (shop.directionsUrl) { %>
+          <a class="button button--secondary" href="<%= shop.directionsUrl %>" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <% } %>
+      </aside>
+    <% } %>
+  </div>
+</section>

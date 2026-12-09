@@ -1,0 +1,12 @@
+<%# params: currentPage, totalPages, basePath, query %>
+<% if (locals.totalPages > 1) { %>
+  <nav class="pagination" aria-label="Pagination">
+    <% if (locals.currentPage > 1) { %>
+      <a class="button button--secondary button--small" rel="prev" href="<%= buildUrl(locals.basePath, { ...locals.query, page: locals.currentPage - 1 }) %>">Previous page</a>
+    <% } else { %><span></span><% } %>
+    <p class="pagination__status">Page <%= locals.currentPage %> of <%= locals.totalPages %></p>
+    <% if (locals.currentPage < locals.totalPages) { %>
+      <a class="button button--secondary button--small" rel="next" href="<%= buildUrl(locals.basePath, { ...locals.query, page: locals.currentPage + 1 }) %>">Next page</a>
+    <% } else { %><span></span><% } %>
+  </nav>
+<% } %>

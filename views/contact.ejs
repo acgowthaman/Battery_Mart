@@ -1,0 +1,50 @@
+<% const hasTalk = Boolean(shop.phone || shop.whatsapp); const hasVisit = Boolean(shop.address.length || shop.hours.length || shop.directionsUrl); %>
+<section class="page-head">
+  <div class="container">
+    <h1 class="page-head__title">Contact</h1>
+    <% if (hasTalk) { %><p class="page-head__lead">Call or message the shop. For a particular battery, include its name or your vehicle's make and model.</p><% } %>
+  </div>
+</section>
+
+<section class="section section--page">
+  <div class="container">
+    <% if (!hasTalk && !hasVisit) { %>
+      <%- include('partials/empty-state', {
+        title: 'Contact details are not available yet',
+        text: 'The shop has not published a phone number, WhatsApp number or address on this website.',
+        actions: [{ href: '/products', label: 'Browse products', primary: true }]
+      }) %>
+    <% } else { %>
+      <div class="two-col two-col--even">
+        <% if (hasTalk) { %>
+          <section class="two-col__main" aria-labelledby="talk-title">
+            <h2 class="panel-title" id="talk-title">Talk to the shop</h2>
+            <dl class="detail-list">
+              <% if (shop.phone) { %><div class="detail-list__row"><dt>Phone</dt><dd><a href="<%= telHref %>"><%= shop.phone.display %></a></dd></div><% } %>
+              <% if (shop.whatsapp) { %><div class="detail-list__row"><dt>WhatsApp</dt><dd><%= shop.whatsapp.display %></dd></div><% } %>
+            </dl>
+            <div class="button-row">
+              <%- include('partials/whatsapp-link', { message: GENERAL_ENQUIRY_TEXT, label: 'Ask on WhatsApp', variant: 'primary' }) %>
+              <%- include('partials/call-link', { label: 'Call the shop', variant: 'secondary' }) %>
+            </div>
+          </section>
+        <% } %>
+
+        <% if (hasVisit) { %>
+          <section class="two-col__side" aria-labelledby="visit-title">
+            <h2 class="panel-title" id="visit-title">Visit the shop</h2>
+            <dl class="detail-list">
+              <% if (shop.address.length) { %><div class="detail-list__row"><dt>Address</dt><dd><address class="address"><% shop.address.forEach((line) => { %><span><%= line %></span><% }) %></address></dd></div><% } %>
+              <% if (shop.hours.length) { %><div class="detail-list__row"><dt>Opening hours</dt><dd class="stack"><% shop.hours.forEach((line) => { %><span><%= line %></span><% }) %></dd></div><% } %>
+            </dl>
+            <% if (shop.directionsUrl) { %>
+              <div class="button-row">
+                <a class="button button--secondary" href="<%= shop.directionsUrl %>" target="_blank" rel="noopener noreferrer">Get directions<span class="visually-hidden"> (opens in a new tab)</span></a>
+              </div>
+            <% } %>
+          </section>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</section>
