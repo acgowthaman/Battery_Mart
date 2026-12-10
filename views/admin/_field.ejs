@@ -1,0 +1,14 @@
+<%# One labelled form field. Pass f: { name, label, value, error, type, hint, required, textarea, rows, list, inputmode, autocomplete, extra } %>
+<% const f = locals.f; const id = `f-${f.name}`; const hintId = `${id}-hint`; const errorId = `${id}-error`; %>
+<div class="field<%= f.error ? ' field--error' : '' %>">
+  <label class="field__label" for="<%= id %>"><%= f.label %><% if (f.required) { %> <span class="field__required">(required)</span><% } %></label>
+  <% if (f.hint) { %><p class="field__hint" id="<%= hintId %>"><%= f.hint %></p><% } %>
+  <% if (f.error) { %><p class="field__error" id="<%= errorId %>"><span class="visually-hidden">Error: </span><%= f.error %></p><% } %>
+  <% const describedBy = [f.hint ? hintId : '', f.error ? errorId : ''].filter(Boolean).join(' '); %>
+  <% if (f.textarea) { %>
+    <textarea class="input" id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || 3 %>"<% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %><% if (f.error) { %> aria-invalid="true"<% } %>><%= f.value %></textarea>
+  <% } else { %>
+    <input class="input" id="<%= id %>" name="<%= f.name %>" type="<%= f.type || 'text' %>" value="<%= f.value %>"<% if (f.required) { %> required<% } %><% if (f.inputmode) { %> inputmode="<%= f.inputmode %>"<% } %><% if (f.autocomplete) { %> autocomplete="<%= f.autocomplete %>"<% } else { %> autocomplete="off"<% } %><% if (f.list) { %> list="<%= f.list %>"<% } %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %><% if (f.error) { %> aria-invalid="true"<% } %><%- f.extra ? ' ' + f.extra : '' %>>
+  <% } %>
+  <% if (f.after) { %><%- f.after %><% } %>
+</div>

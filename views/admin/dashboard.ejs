@@ -1,0 +1,39 @@
+<h1>Dashboard</h1>
+<%- include('_alerts') %>
+<% if (recoveryLow) { %>
+  <div class="alert alert--warn" role="alert">
+    <strong><%= recoveryLeft === 0 ? 'You have no recovery codes left.' : `Only ${recoveryLeft} recovery code${recoveryLeft === 1 ? '' : 's'} left.` %></strong>
+    If the phone with the authenticator app is lost, the codes are the only way back in without server access.
+    Ask whoever runs the server to run <code>npm run admin:setup</code> to get a new set.
+  </div>
+<% } %>
+<% if (shop.source === 'env') { %>
+  <div class="alert alert--warn" role="status">The shop details still come from the <code>.env</code> file. Open <a href="/admin/shop">Shop info</a> and save once so they can be edited here.</div>
+<% } %>
+<div class="grid">
+  <section class="card">
+    <h2>Shop information</h2>
+    <p><strong><%= shop.name %></strong></p>
+    <p class="muted">
+      Call: <%= shop.phone ? shop.phone.display : 'not set' %><br>
+      WhatsApp: <%= shop.whatsapp ? shop.whatsapp.display : 'not set' %>
+    </p>
+    <p><a class="button button--primary" href="/admin/shop">Edit shop information</a></p>
+  </section>
+  <section class="card">
+    <h2>Products</h2>
+    <% if (counts) { %>
+      <ul class="plain">
+        <li><a href="/admin/products?status=shown"><%= counts.shown %> shown on the website</a></li>
+        <li><a href="/admin/products?status=hidden"><%= counts.hidden %> hidden</a></li>
+        <li><a href="/admin/products?filter=needs-price"><%= counts.needsPrice %> need a price</a></li>
+      </ul>
+    <% } else { %>
+      <p class="muted">Product numbers are unavailable because the database cannot be reached right now.</p>
+    <% } %>
+    <p>
+      <a class="button button--primary" href="/admin/products">Manage products</a>
+      <a class="button button--secondary" href="/admin/products/new">Add a product</a>
+    </p>
+  </section>
+</div>

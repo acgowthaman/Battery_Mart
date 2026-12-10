@@ -1,0 +1,5 @@
+<section class="card card--narrow">
+  <h1><%= title %></h1>
+  <p><%= text %></p>
+  <% if (actions.length) { %><p><% actions.forEach((action) => { %><a class="button button--secondary" href="<%= action.href %>"><%= action.label %></a> <% }) %></p><% } %>
+</section>

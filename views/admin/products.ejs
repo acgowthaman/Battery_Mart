@@ -1,0 +1,85 @@
+<div class="head">
+  <h1>Products</h1>
+  <a class="button button--primary" href="/admin/products/new">Add a product</a>
+</div>
+<%- include('_alerts') %>
+<% if (noticeInfo) { %>
+  <div class="alert alert--ok" role="status"><%= noticeInfo.text %><% if (noticeInfo.slug) { %> <a href="/products/<%= noticeInfo.slug %>" target="_blank" rel="noopener noreferrer">View on the website<span class="visually-hidden"> (opens in a new tab)</span></a><% } %></div>
+<% } %>
+
+<nav class="quick" aria-label="Quick filters">
+  <a class="chip<%= filters.filter === 'needs-price' ? ' chip--on' : '' %>" href="<%= buildUrl('/admin/products', { filter: 'needs-price' }) %>">Needs price (<%= counts.needsPrice %>)</a>
+  <a class="chip<%= filters.status === 'hidden' && !filters.filter ? ' chip--on' : '' %>" href="<%= buildUrl('/admin/products', { status: 'hidden' }) %>">Hidden (<%= counts.hidden %>)</a>
+  <a class="chip<%= filters.status === 'shown' && !filters.filter ? ' chip--on' : '' %>" href="<%= buildUrl('/admin/products', { status: 'shown' }) %>">Shown (<%= counts.shown %>)</a>
+  <% if (hasFilters) { %><a class="chip" href="/admin/products">Clear filters</a><% } %>
+</nav>
+
+<form method="get" action="/admin/products" class="filters card" role="search">
+  <% if (filters.filter) { %><input type="hidden" name="filter" value="<%= filters.filter %>"><% } %>
+  <div class="field"><label class="field__label" for="q">Search</label><input class="input" id="q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, brand or model" autocomplete="off"></div>
+  <div class="field"><label class="field__label" for="status">Status</label>
+    <select class="input" id="status" name="status">
+      <option value="">All</option>
+      <option value="shown"<%= filters.status === 'shown' ? ' selected' : '' %>>Shown</option>
+      <option value="hidden"<%= filters.status === 'hidden' ? ' selected' : '' %>>Hidden</option>
+    </select></div>
+  <div class="field"><label class="field__label" for="category">Category</label>
+    <select class="input" id="category" name="category">
+      <option value="">All</option>
+      <% categories.forEach((item) => { %><option value="<%= item.slug %>"<%= filters.category === item.slug ? ' selected' : '' %>><%= item.name %></option><% }) %>
+    </select></div>
+  <div class="field"><label class="field__label" for="brand">Brand</label>
+    <select class="input" id="brand" name="brand">
+      <option value="">All</option>
+      <% brands.forEach((name) => { %><option value="<%= name %>"<%= filters.brand.toLowerCase() === name.toLowerCase() ? ' selected' : '' %>><%= name %></option><% }) %>
+    </select></div>
+  <div class="field field--action"><button type="submit" class="button button--secondary">Apply</button></div>
+</form>
+
+<% if (!products.length) { %>
+  <div class="card">
+    <% if (hasFilters) { %><p>No products match these filters.</p><p><a class="button button--secondary" href="/admin/products">Clear filters</a></p>
+    <% } else { %><p>There are no products yet.</p><p><a class="button button--primary" href="/admin/products/new">Add the first product</a></p><% } %>
+  </div>
+<% } else { %>
+  <form method="post" action="<%= buildUrl('/admin/products/bulk', { q: filters.q, status: filters.status, filter: filters.filter, category: filters.category, brand: filters.brand, page: filters.page }) %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p class="muted"><%= total %> product<%= total === 1 ? '' : 's' %>.</p>
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col" class="table__check"><input type="checkbox" data-select-all aria-label="Select all products on this page"></th>
+          <th scope="col">Product</th>
+          <th scope="col">Category</th>
+          <th scope="col">Price</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% products.forEach((product) => { %>
+          <tr>
+            <td class="table__check"><input type="checkbox" name="ids" value="<%= product.id %>" aria-label="Select <%= product.name %>"></td>
+            <td data-label="Product"><strong><%= product.name %></strong><br><span class="muted"><%= product.brand %> &middot; <%= product.sku %></span></td>
+            <td data-label="Category"><%= product.category %></td>
+            <td data-label="Price"><%= product.price || 'Not set' %></td>
+            <td data-label="Status"><span class="badge<%= product.active ? ' badge--on' : '' %>"><%= product.active ? 'Shown' : 'Hidden' %></span></td>
+            <td><a class="button button--secondary button--small" href="/admin/products/<%= product.id %>">Edit<span class="visually-hidden"> <%= product.name %></span></a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <p class="bulk">
+      <span>With selected:</span>
+      <button type="submit" name="action" value="show" class="button button--secondary button--small">Show</button>
+      <button type="submit" name="action" value="hide" class="button button--secondary button--small">Hide</button>
+    </p>
+  </form>
+  <% if (totalPages > 1) { %>
+    <nav class="pager" aria-label="Pages">
+      <% if (filters.page > 1) { %><a class="button button--secondary button--small" rel="prev" href="<%= buildUrl('/admin/products', { ...filters, page: filters.page - 1 }) %>">Previous</a><% } else { %><span></span><% } %>
+      <span>Page <%= filters.page %> of <%= totalPages %></span>
+      <% if (filters.page < totalPages) { %><a class="button button--secondary button--small" rel="next" href="<%= buildUrl('/admin/products', { ...filters, page: filters.page + 1 }) %>">Next</a><% } else { %><span></span><% } %>
+    </nav>
+  <% } %>
+<% } %>

@@ -1,0 +1,44 @@
+<p><a href="/admin/products">&larr; All products</a></p>
+<h1><%= mode === 'edit' ? 'Edit product' : 'Add a product' %></h1>
+<%- include('_alerts') %>
+<% if (!categories.length) { %>
+  <div class="alert alert--warn" role="status">There are no categories yet. <a href="/admin/categories/new">Add a category</a> first, then come back.</div>
+<% } %>
+<form method="post" action="<%= mode === 'edit' ? `/admin/products/${product.id}` : '/admin/products/new' %>" class="stack card">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('_field', { f: { name: 'name', label: 'Name', value: values.name, error: errors.name, required: true } }) %>
+  <%- include('_field', { f: { name: 'brand', label: 'Brand', hint: 'Pick an existing brand where possible, to avoid spelling variants.', value: values.brand, error: errors.brand, required: true, list: 'brand-list' } }) %>
+  <datalist id="brand-list"><% brands.forEach((name) => { %><option value="<%= name %>"><% }) %></datalist>
+  <%- include('_field', { f: { name: 'sku', label: 'Model / SKU', hint: 'Must be different for every product.', value: values.sku, error: errors.sku, required: true } }) %>
+
+  <div class="field<%= errors.categoryId ? ' field--error' : '' %>">
+    <label class="field__label" for="f-categoryId">Category <span class="field__required">(required)</span></label>
+    <% if (errors.categoryId) { %><p class="field__error" id="f-categoryId-error"><span class="visually-hidden">Error: </span><%= errors.categoryId %></p><% } %>
+    <select class="input" id="f-categoryId" name="categoryId" required<% if (errors.categoryId) { %> aria-invalid="true" aria-describedby="f-categoryId-error"<% } %>>
+      <option value="">Choose a category</option>
+      <% categories.forEach((item) => { %><option value="<%= item.id %>"<%= values.categoryId === item.id ? ' selected' : '' %>><%= item.name %></option><% }) %>
+    </select>
+    <p class="field__hint"><a href="/admin/categories/new">Add a new category</a></p>
+  </div>
+
+  <%- include('_field', { f: { name: 'price', label: 'Price (in rupees)', hint: 'Leave blank to show "Ask for price" on the website. Example: 4999 or 499.90', value: values.price, error: errors.price, inputmode: 'decimal', extra: 'data-price-input', after: `<p class="field__preview" aria-live="polite">Shown on the website as: <output data-price-output>${pricePreview ? pricePreview.replace(/&/g, '&amp;').replace(/</g, '&lt;') : 'Ask for price'}</output></p>` } }) %>
+  <%- include('_field', { f: { name: 'description', label: 'Description', hint: 'Plain text. Optional.', value: values.description, error: errors.description, textarea: true, rows: 5 } }) %>
+  <%- include('_field', { f: { name: 'imageUrl', label: 'Image link', hint: 'Optional. A link starting with https://', value: values.imageUrl, error: errors.imageUrl, type: 'url', extra: 'data-image-input', after: '<p class="field__preview"><img class="preview-image" alt="" width="96" height="96" data-image-preview hidden></p>' } }) %>
+  <% if (showStock) { %>
+    <%- include('_field', { f: { name: 'stock', label: 'Stock', hint: 'Number of batteries in the shop. The website shows only "In stock" or "Out of stock".', value: values.stock, error: errors.stock, inputmode: 'numeric' } }) %>
+  <% } %>
+
+  <div class="field">
+    <label class="check"><input type="checkbox" name="active" value="on"<%= values.active ? ' checked' : '' %>> Visible on the website</label>
+    <p class="field__hint">Untick to hide this product. It can be shown again at any time.</p>
+  </div>
+
+  <% if (mode === 'edit') { %>
+    <p class="muted">Page address: <code>/products/<%= product.slug %></code> (it never changes, so existing links keep working).
+      <% if (product.active) { %><a href="/products/<%= product.slug %>" target="_blank" rel="noopener noreferrer">View on the website<span class="visually-hidden"> (opens in a new tab)</span></a><% } %></p>
+  <% } %>
+  <p>
+    <button type="submit" class="button button--primary">Save product</button>
+    <a class="button button--secondary" href="/admin/products">Cancel</a>
+  </p>
+</form>

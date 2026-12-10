@@ -1,0 +1,18 @@
+<h1>Add a category</h1>
+<%- include('_alerts') %>
+<div class="grid">
+  <form method="post" action="/admin/categories/new" class="stack card">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('_field', { f: { name: 'name', label: 'Category name', hint: 'For example "Solar Batteries". The page address is made from the name.', value: values.name, error: errors.name, required: true } }) %>
+    <p><button type="submit" class="button button--primary">Add category</button></p>
+    <p class="muted">Renaming or hiding a category is not available yet.</p>
+  </form>
+  <section class="card">
+    <h2>Existing categories</h2>
+    <% if (categories.length) { %>
+      <ul class="plain">
+        <% categories.forEach((item) => { %><li><%= item.name %> <span class="muted">(<%= item.count %> product<%= item.count === 1 ? '' : 's' %>)</span></li><% }) %>
+      </ul>
+    <% } else { %><p>There are no categories yet.</p><% } %>
+  </section>
+</div>

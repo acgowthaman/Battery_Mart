@@ -1,0 +1,63 @@
+<h1>Shop information</h1>
+<%- include('_alerts') %>
+<% if (notice && shop.phone) { %><p class="muted">The Call button shows <strong><%= shop.phone.display %></strong><% if (shop.whatsapp) { %>, WhatsApp opens <strong><%= shop.whatsapp.display %></strong><% } %>.</p><% } %>
+<% if (fileDamaged) { %>
+  <div class="alert alert--error" role="alert"><strong>The saved shop file is damaged</strong> (<%= fileDamaged %>), so the website is using the <code>.env</code> values. Saving this form replaces the damaged file, or restore a backup below.</div>
+<% } else if (fromEnv) { %>
+  <div class="alert alert--warn" role="status">These details come from the <code>.env</code> file. When you save, they are stored in <code>data/shop.json</code> and the <code>SHOP_*</code> values in <code>.env</code> are ignored from then on.</div>
+<% } else { %>
+  <p class="muted">Saved in <code>data/shop.json</code>. Any <code>SHOP_*</code> values in <code>.env</code> are ignored.</p>
+<% } %>
+
+<form method="post" action="/admin/shop" class="stack card">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('_field', { f: { name: 'name', label: 'Shop name', value: values.name, error: errors.name, required: true } }) %>
+  <%- include('_field', { f: { name: 'description', label: 'Short description', hint: 'Shown in search results. Up to 160 characters.', value: values.description, error: errors.description } }) %>
+  <%- include('_field', { f: { name: 'phone', label: 'Phone number (Call button)', hint: 'Leave empty to hide the Call buttons. Example: 98765 43210', value: values.phone, error: errors.phone, type: 'tel', autocomplete: 'off', extra: 'data-phone-input', after: '<p class="field__preview" aria-live="polite"><output data-phone-output></output></p>' } }) %>
+  <%- include('_field', { f: { name: 'whatsapp', label: 'WhatsApp number', hint: 'Leave empty to hide the WhatsApp buttons.', value: values.whatsapp, error: errors.whatsapp, type: 'tel', autocomplete: 'off', extra: 'data-phone-input', after: '<p class="field__preview" aria-live="polite"><output data-phone-output></output></p>' } }) %>
+  <%- include('_field', { f: { name: 'address', label: 'Address', hint: 'One line per row. Up to 6 lines.', value: values.address, error: errors.address, textarea: true, rows: 4 } }) %>
+  <%- include('_field', { f: { name: 'hours', label: 'Opening hours', hint: 'One line per row, for example "Monday to Saturday: 9:30 am to 8 pm".', value: values.hours, error: errors.hours, textarea: true, rows: 4 } }) %>
+  <%- include('_field', { f: { name: 'directionsUrl', label: 'Directions link', hint: 'A full link from Google Maps, starting with https://', value: values.directionsUrl, error: errors.directionsUrl, type: 'url' } }) %>
+  <%- include('_field', { f: { name: 'about', label: 'About the shop', hint: 'Leave a blank line between paragraphs. Up to 5 paragraphs.', value: values.about, error: errors.about, textarea: true, rows: 8 } }) %>
+
+  <fieldset class="fieldset">
+    <legend>Highlights</legend>
+    <p class="field__hint">Short points shown on the home page, for example "Genuine batteries" with "Sold with the maker's warranty". Up to 6. A title is needed if there is text.</p>
+    <% if (errors.highlights) { %><p class="field__error"><span class="visually-hidden">Error: </span><%= errors.highlights %></p><% } %>
+    <% values.highlights.forEach((row, index) => { %>
+      <div class="pair">
+        <div class="field"><label class="field__label" for="hTitle-<%= index %>">Highlight <%= index + 1 %> title</label><input class="input" id="hTitle-<%= index %>" name="hTitle" value="<%= row.title %>" autocomplete="off"></div>
+        <div class="field"><label class="field__label" for="hText-<%= index %>">Highlight <%= index + 1 %> text</label><input class="input" id="hText-<%= index %>" name="hText" value="<%= row.text %>" autocomplete="off"></div>
+      </div>
+    <% }) %>
+  </fieldset>
+
+  <div class="field">
+    <label class="check"><input type="checkbox" name="showStock" value="on"<%= values.showStock ? ' checked' : '' %>> Show "In stock" or "Out of stock" on products</label>
+    <p class="field__hint">When this is on, every product with stock 0 reads "Out of stock". Set the stock on each product first.</p>
+    <% if (zeroStock) { %><p class="field__hint"><strong><%= zeroStock %> shown product<%= zeroStock === 1 ? '' : 's' %> currently <%= zeroStock === 1 ? 'has' : 'have' %> stock 0.</strong></p><% } %>
+  </div>
+
+  <p><button type="submit" class="button button--primary">Save shop information</button></p>
+</form>
+
+<section class="card">
+  <h2>Earlier versions</h2>
+  <p class="muted">A copy is kept before every save (the last 20). If a mistake was saved, restore an earlier version here. These copies sit on the same disk as the website, so they do not replace the server backup.</p>
+  <% if (backups.length) { %>
+    <ul class="plain">
+      <% backups.forEach((backup) => { %>
+        <li class="row">
+          <span><%= backup.label %></span>
+          <form method="post" action="/admin/shop/restore">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="backup" value="<%= backup.name %>">
+            <button type="submit" class="button button--secondary button--small">Restore<span class="visually-hidden"> the version from <%= backup.label %></span></button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %>
+    <p>No earlier versions yet. The first one is kept when you save a change.</p>
+  <% } %>
+</section>

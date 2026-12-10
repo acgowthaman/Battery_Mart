@@ -1,0 +1,10 @@
+<section class="card card--narrow">
+  <h1>Admin sign-in</h1>
+  <%- include('_alerts') %>
+  <form method="post" action="/admin/login" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('_field', { f: { name: 'password', label: 'Password', type: 'password', value: '', required: true, autocomplete: 'current-password' } }) %>
+    <%- include('_field', { f: { name: 'code', label: 'Authenticator code', hint: 'The 6-digit code from your authenticator app. If your phone is lost, type a recovery code instead.', value: '', required: true, autocomplete: 'one-time-code', inputmode: 'text' } }) %>
+    <button type="submit" class="button button--primary">Sign in</button>
+  </form>
+</section>

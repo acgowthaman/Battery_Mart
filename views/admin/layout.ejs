@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title ? `${title} | ` : '' %>Admin | <%= shopName %></title>
+  <link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>">
+  <script src="/js/admin.js?v=<%= assetVersion %>" defer></script>
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <% if (signedIn) { %>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <a class="topbar__brand" href="/admin"><%= shopName %> <span class="topbar__tag">Admin</span></a>
+        <nav class="topbar__nav" aria-label="Admin">
+          <a href="/admin"<%- nav === 'dashboard' ? ' aria-current="page"' : '' %>>Dashboard</a>
+          <a href="/admin/shop"<%- nav === 'shop' ? ' aria-current="page"' : '' %>>Shop info</a>
+          <a href="/admin/products"<%- nav === 'products' ? ' aria-current="page"' : '' %>>Products</a>
+          <a href="/admin/categories/new"<%- nav === 'category' ? ' aria-current="page"' : '' %>>Add category</a>
+          <a href="/" target="_blank" rel="noopener noreferrer">View website<span class="visually-hidden"> (opens in a new tab)</span></a>
+        </nav>
+        <form method="post" action="/admin/logout" class="topbar__logout">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="button button--quiet">Sign out</button>
+        </form>
+      </div>
+    </header>
+  <% } %>
+  <main id="main" tabindex="-1" class="wrap">
+<%- body %>
+  </main>
+</body>
+</html>
