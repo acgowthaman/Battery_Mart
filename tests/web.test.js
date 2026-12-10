@@ -111,7 +111,7 @@ before(async () => {
   const app = express();
   configureWeb(app);
   app.use(createWebRouter(broken));
-  app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
+  app.use((req, res) => res.status(404).type('text/plain').send('Page not found.'));
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -205,10 +205,12 @@ test('inactive and unknown products return the HTML 404 page', async () => {
   }
 });
 
-test('unknown /api paths still get the existing JSON 404', async () => {
-  const res = await get('/api/unknown');
-  assert.equal(res.status, 404);
-  assert.deepEqual(await res.json(), { error: 'Route not found' });
+test('the old /api paths no longer exist and get the normal website 404', async () => {
+  for (const path of ['/api/unknown', '/api/products', '/api/admin/products', '/api/auth/login']) {
+    const { res, body } = await html(path);
+    assert.equal(res.status, 404, path);
+    assert.match(body, /Page not found/);
+  }
 });
 
 test('about and contact render the configured details', async () => {

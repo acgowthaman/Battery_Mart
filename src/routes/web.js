@@ -11,7 +11,7 @@ const PUBLIC_DIR = fileURLToPath(new URL('../../public/', import.meta.url));
 
 export const PAGE_SIZE = 12; // divisible by 2, 3 and 4 so every grid layout ends on a full row
 const HOME_PRODUCT_COUNT = 8;
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // same rule the admin API enforces
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // same rule the admin pages use
 
 /** Latest modification time of the CSS/JS files, used to refresh browser caches after a deploy. */
 function assetVersion() {
@@ -28,10 +28,7 @@ function assetVersion() {
   return Math.floor(latest).toString(36);
 }
 
-/**
- * View engine and static files. Call once, before the /api rate limiter,
- * so asset requests never count against API limits.
- */
+/** View engine and static files. Call once, before the page routes. */
 export function configureWeb(app) {
   app.set('view engine', 'ejs');
   app.set('views', VIEWS_DIR);
@@ -93,9 +90,6 @@ export function createWebRouter(db) {
     return value;
   };
 
-  // The page routes below are website pages, not API endpoints, so they are hidden from the
-  // generated Swagger docs (npm run swagger scans every route file).
-
   // Helpers every view can use.
   router.use((req, res, next) => {
     const shop = getShop();
@@ -118,13 +112,11 @@ export function createWebRouter(db) {
     sendPage(res, next, '404', { title: 'Page not found', robots: 'noindex' }, 404);
 
   router.get('/favicon.ico', (req, res) => {
-    /* #swagger.ignore = true */
     res.status(204).end();
   });
 
   // Home
   router.get('/', asyncRoute(async (req, res, next) => {
-    /* #swagger.ignore = true */
     const { shop } = res.locals;
     const [categoryRows, productRows, total] = await Promise.all([
       db.category.findMany({ orderBy: { name: 'asc' }, select: categorySelect }),
@@ -152,7 +144,6 @@ export function createWebRouter(db) {
 
   // Product list with simple filters: category, brand and search.
   router.get('/products', asyncRoute(async (req, res, next) => {
-    /* #swagger.ignore = true */
     const { shop } = res.locals;
     const category = SLUG.test(text(req.query.category, 80)) ? text(req.query.category, 80) : '';
     const brand = text(req.query.brand, 100);
@@ -236,7 +227,6 @@ export function createWebRouter(db) {
 
   // Product details, addressed by the product's unique slug.
   router.get('/products/:slug', asyncRoute(async (req, res, next) => {
-    /* #swagger.ignore = true */
     const { shop } = res.locals;
     const { slug } = req.params;
     const row = SLUG.test(slug) && slug.length <= 200
@@ -260,7 +250,6 @@ export function createWebRouter(db) {
 
   // About
   router.get('/about', asyncRoute(async (req, res, next) => {
-    /* #swagger.ignore = true */
     const { shop } = res.locals;
     let catalogue = null;
     if (!shop.about.length) {
@@ -286,7 +275,6 @@ export function createWebRouter(db) {
 
   // Contact
   router.get('/contact', (req, res, next) => {
-    /* #swagger.ignore = true */
     const { shop } = res.locals;
     sendPage(res, next, 'contact', {
       title: 'Contact',
@@ -296,10 +284,9 @@ export function createWebRouter(db) {
     });
   });
 
-  // Unknown website URLs get the HTML 404. Unknown /api URLs fall through to the existing JSON 404.
+  // Unknown website URLs get the HTML 404. Other methods fall through to the plain 404 in app.js.
   router.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    if (req.path.startsWith('/api')) return next();
     return notFound(res, next);
   });
 

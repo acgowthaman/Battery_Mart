@@ -1,10 +1,9 @@
 import {
-  closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync,
-  readFileSync, renameSync, statSync, unlinkSync, writeSync,
+  copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync,
 } from 'node:fs';
-import { randomBytes } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeAtomically } from './fs-utils.js';
 import { normalizePhone } from './phone.js';
 
 /**
@@ -255,26 +254,6 @@ function writeBackup(dir, now) {
 function pruneBackups(dir) {
   for (const name of listBackups(dir).slice(BACKUPS_TO_KEEP)) {
     try { unlinkSync(join(backupsDir(dir), name)); } catch { /* already gone */ }
-  }
-}
-
-function writeAtomically(path, text) {
-  const temp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
-  const fd = openSync(temp, 'wx', 0o644);
-  try {
-    writeSync(fd, text);
-    fsyncSync(fd);
-  } catch (error) {
-    closeSync(fd);
-    try { unlinkSync(temp); } catch { /* ignore */ }
-    throw error;
-  }
-  closeSync(fd);
-  try {
-    renameSync(temp, path);
-  } catch (error) {
-    try { unlinkSync(temp); } catch { /* ignore */ }
-    throw error;
   }
 }
 

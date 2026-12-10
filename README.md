@@ -1,91 +1,79 @@
-# Battery Shop Backend API
+# Battery Mart
 
-Node.js 20+, Express, PostgreSQL, Prisma 6, Razorpay. All amounts are **integer INR paise** (₹1 = 100 paise).
+A catalogue website for a battery shop, with a phone-friendly admin page for the owner.
+
+- **Website:** Home, Products, Product details, About and Contact. Customers browse and then **call or WhatsApp** the shop. There is no cart, checkout, payment or customer login.
+- **Admin pages** (`/admin`): edit the shop information (name, phone, WhatsApp, address, hours, About text) and manage products (add, edit, set the price, show or hide) and add categories.
+
+Node.js 20+, Express, EJS, PostgreSQL, Prisma 6. Prices are stored as whole **paise** (₹1 = 100 paise); a price of 0 means "Ask for price".
 
 ## Quick start
 
 1. Install Node.js 20+ and Docker Desktop.
-2. Run `cp .env.example .env` and set a unique `JWT_SECRET` (32+ characters).
-3. Run `docker compose up -d` to start PostgreSQL.
-4. Run `npm install` and `npx prisma generate`.
-5. Run `npx prisma migrate deploy` to apply the included initial SQL migration.
-6. Run `npm run db:seed` to create battery categories.
-7. Run `npm run dev`. Test `http://localhost:4000/health`.
+2. `cp .env.example .env`
+3. `docker compose up -d` (starts PostgreSQL).
+4. `npm install` and `npx prisma generate`
+5. `npx prisma migrate deploy`
+6. `npm run db:seed` (creates the battery categories)
+7. `npm run admin:setup` and paste the printed lines into `.env` (see below)
+8. `npm run dev`, then open `http://localhost:4000` and `http://localhost:4000/admin/login`
 
-To create an admin for a **fresh database**, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) in your local environment before `npm run db:seed`. The seed does not promote an existing customer to admin. Never commit admin credentials.
+Health check: `http://localhost:4000/health`.
 
-## Website
+## Shop information
 
-The same server also serves the public product catalogue (Home, Products, Product details, About, Contact) at `/`.
-It is server-rendered with EJS and reads from the existing database. Set the shop's phone, WhatsApp number and address in `.env`;
-see [docs/frontend.md](docs/frontend.md) and `FEdesign.md`. The `/api/*` endpoints below are unchanged.
+Shop details are stored in `data/shop.json`, not in the database, so the website keeps showing the phone number, address and hours even if the database is down.
 
-## Razorpay configuration
+- On the first start, `data/shop.json` is created from any `SHOP_*` values in `.env`. After that the file wins and the `SHOP_*` values are ignored. Edit the details in the admin page.
+- Edits show on the website immediately, with no restart.
+- Before every save the previous file is copied to `data/backups/` (the last 20 are kept). The admin page can restore any of them.
+- A missing, empty or damaged file never takes the site down: it falls back to the `.env` values.
+- **Back up the `data/` folder** with the rest of the server. The 20 automatic copies sit on the same disk, so they do not protect against losing the disk. `data/` is excluded from git, so deploying new code never overwrites the owner's edits.
 
-Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in `.env`. Configure the Razorpay dashboard webhook URL `https://YOUR_DOMAIN/api/webhooks/razorpay` and subscribe to `payment.captured`. Configure auto-capture in your Razorpay account. Use test keys before going live. The webhook receives the original raw request body and verifies its HMAC signature. The browser should call `/api/payments/verify` after checkout and poll `/api/orders/:id` for the final status. Never trust client-reported payment success.
+## Admin pages
 
-For **local-only** testing without Razorpay credentials, set `DEV_FAKE_PAYMENTS=true`, `NODE_ENV=development`. Checkout responds with `devFakePayments: true`, then call `POST /api/payments/dev-confirm/:orderId` using the same customer's bearer token. This is **not** a real payment and is forbidden when `NODE_ENV=production`.
+### Setting up sign-in
 
-## API endpoints
+The admin needs a password **and** a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password...). Run this **on the server**:
 
-| Method | Endpoint | Access |
-|---|---|---|
-| POST | `/api/auth/register` | Public |
-| POST | `/api/auth/login` | Public |
-| GET | `/api/auth/me` | Customer/admin |
-| GET | `/api/products?search=&category=&page=1&limit=12` | Public |
-| GET | `/api/products/categories` | Public |
-| GET | `/api/products/:id` | Public |
-| GET | `/api/cart` | Customer |
-| POST | `/api/cart/items` | Customer |
-| PATCH | `/api/cart/items/:productId` | Customer |
-| DELETE | `/api/cart/items/:productId` | Customer |
-| POST | `/api/checkout` | Customer |
-| POST | `/api/payments/verify` | Customer |
-| POST | `/api/webhooks/razorpay` | Signed webhook |
-| GET | `/api/orders` | Customer |
-| GET | `/api/orders/:id` | Customer |
-| POST | `/api/orders/:id/cancel` | Customer (unpaid only) |
-| POST | `/api/admin/categories` | Admin |
-| GET/POST | `/api/admin/products` | Admin |
-| PATCH/DELETE | `/api/admin/products/:id` | Admin |
-| GET | `/api/admin/orders` | Admin |
-| PATCH | `/api/admin/orders/:id` | Admin |
-| GET | `/api/admin/stats` | Admin |
-
-Use `Authorization: Bearer YOUR_JWT` for protected endpoints.
-
-### Example requests
-
-Register:
-```bash
-curl -X POST http://localhost:4000/api/auth/register -H 'Content-Type: application/json' -d '{"name":"Customer","email":"customer@example.com","password":"ChangeMe123!"}'
+```
+npm run admin:setup
 ```
 
-Create product (replace `TOKEN` and `CATEGORY_UUID`):
-```bash
-curl -X POST http://localhost:4000/api/admin/products -H 'Authorization: Bearer TOKEN' -H 'Content-Type: application/json' -d '{"name":"12V Car Battery","slug":"12v-car-battery","brand":"Demo","sku":"DEMO-12V-001","pricePaise":499900,"stock":10,"categoryId":"CATEGORY_UUID"}'
-```
+It asks for a new password (at least 12 characters), then prints:
 
-Add to cart (replace `PRODUCT_UUID`):
-```bash
-curl -X POST http://localhost:4000/api/cart/items -H 'Authorization: Bearer TOKEN' -H 'Content-Type: application/json' -d '{"productId":"PRODUCT_UUID","quantity":1}'
-```
+1. three lines to paste into `.env`: `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET` and `SESSION_SECRET`,
+2. a QR code (and a text code) to add to the authenticator app,
+3. **10 one-time recovery codes**, shown once. Print them or write them down and keep them somewhere safe.
 
-Checkout:
-```bash
-curl -X POST http://localhost:4000/api/checkout -H 'Authorization: Bearer TOKEN' -H 'Content-Type: application/json' -d '{"shippingName":"Test Customer","shippingPhone":"9876543210","shippingAddress":"12 Main Road, near bus stand","shippingCity":"Chennai","shippingState":"Tamil Nadu","shippingPincode":"600001"}'
-```
+Restart the app afterwards. Without all three settings, `/admin` is switched off and shows the normal 404. There is no default password and the second step cannot be skipped.
 
-## Important operational notes
+Options: `npm run admin:setup -- --password-only` and `npm run admin:setup -- --authenticator-only` (the second also issues new recovery codes). Changing either one signs everyone out.
 
-- Checkout reserves stock transactionally. Unpaid reservations expire after 15 minutes by default. A single-server cleanup interval handles expiration; use a dedicated worker for multiple replicas.
-- Cart is cleared when an order is reserved. If gateway creation fails, stock is restored but cart is **not** automatically restored.
-- Payment confirmation checks captured status, currency, amount, and gateway order ID. A late capture after cancellation needs manual reconciliation/refund; do not fulfill such orders automatically.
-- Customer cancellation is available only before payment. Paid cancellations, returns, exchanges, and refunds require an additional workflow.
-- Tax/GST, delivery charges, coupon codes, battery fitment matching, exchange-old-battery pricing, shipping provider integration, email/SMS, and refunds are **not included**.
-- This is a functional starter, not a security-audited production system. Before launch add integration tests against PostgreSQL and Razorpay sandbox, monitoring, backups, a persistent worker, strict CORS, HTTPS, secret management, payment reconciliation, and a refund process.
+### If the phone is lost
+
+Sign in with the password and a recovery code in place of the 6-digit code (each works once; the dashboard warns when 3 or fewer are left). With no recovery codes, run `npm run admin:setup` again on the server. Resetting is deliberately not possible from the website.
+
+### Good to know
+
+- **Run exactly one copy of the app** (plain `npm start`, or one `pm2 start`; not PM2 cluster mode, several containers or several servers). The "code already used" marker and the failed-login counters are kept in memory. With several copies each would keep its own, so a copied code could be reused once and the login limits would be weaker. A restart clears them, which at worst allows a code used just before the restart to work once more within about 90 seconds.
+- **Use HTTPS in production.** The session cookie is `Secure`, `HttpOnly` and `SameSite=Strict`, and in production signing in over plain HTTP is refused. Behind nginx, forward `X-Forwarded-Proto` and `X-Forwarded-For`; the app trusts one proxy by default (`TRUST_PROXY`).
+- **Keep the server clock accurate** (time sync on). Authenticator codes depend on it.
+- Login limits: 5 failed attempts per 15 minutes per visitor address, and 20 failures across all addresses pause the login form for 15 minutes.
+- Every sign-in and every save is appended to `data/admin-log.jsonl` (what changed, with old and new values; never passwords or codes).
+- There is no product delete: hide the product instead (it can be shown again). Page addresses of products never change after they are created.
+- Orders, customers and payments do not exist in the app. The old database tables for them are left in place, unused.
 
 ## Tests
 
-`npm test` runs a small unit test. Full database and Razorpay integration tests are not included.
+- `npm test` runs the unit and page tests (no database needed).
+- `npm run test:db` runs the admin product and category flows against a real PostgreSQL database. Create a separate database whose name ends in `_test` (for example `battery_shop_test`), apply the migrations to it with `DATABASE_URL=<its url> npx prisma migrate deploy`, and set `DATABASE_URL_TEST`. The tests **empty that database's tables** and refuse to run unless its name ends in `_test`.
+
+## Launch checklist
+
+- HTTPS works, and in the browser's developer tools the `bm_admin` cookie is marked `Secure` and `HttpOnly`.
+- Server time synchronisation is on.
+- Exactly one app process is running.
+- `data/` is part of the server backup.
+- Restore drill: change a shop detail, then restore the earlier version from the admin page.
+- Lost-phone drill: sign in with a recovery code, then run `npm run admin:setup` to issue a new authenticator and codes.
