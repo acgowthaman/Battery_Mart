@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createFakeDb } from './helpers/fake-db.js';
 
 // No SHOP_* contact details at all: nothing placeholder-like may be published.
 process.env.NODE_ENV = 'test';
+// Never read a real data/shop.json: these tests describe the SHOP_* fallback.
+process.env.SHOP_DATA_DIR = mkdtempSync(join(tmpdir(), 'battery-mart-no-file-'));
 for (const key of Object.keys(process.env)) if (key.startsWith('SHOP_')) delete process.env[key];
 
 const { configureWeb, createWebRouter } = await import('../src/routes/web.js');

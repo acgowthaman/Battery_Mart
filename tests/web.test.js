@@ -1,10 +1,15 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createFakeDb } from './helpers/fake-db.js';
 
 // Shop details are read from the environment when the module loads, so set them first.
 process.env.NODE_ENV = 'test';
+// Never read a real data/shop.json: these tests describe the SHOP_* fallback.
+process.env.SHOP_DATA_DIR = mkdtempSync(join(tmpdir(), 'battery-mart-no-file-'));
 process.env.SHOP_NAME = 'Test Shop';
 process.env.SHOP_PHONE = '+91 98765 43210';
 process.env.SHOP_WHATSAPP_NUMBER = '9876543211';

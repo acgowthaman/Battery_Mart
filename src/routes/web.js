@@ -3,7 +3,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { asyncRoute } from '../lib/http.js';
-import { shop, whatsappUrl, telUrl, productEnquiryText, GENERAL_ENQUIRY_TEXT } from '../lib/shop.js';
+import { getShop, whatsappUrl, telUrl, productEnquiryText, GENERAL_ENQUIRY_TEXT } from '../lib/shop.js';
 import { formatPrice, safeImageUrl, buildUrl, toParagraphs, summarize, stockLabel } from '../lib/view-helpers.js';
 
 const VIEWS_DIR = fileURLToPath(new URL('../../views/', import.meta.url));
@@ -85,8 +85,9 @@ const categorySelect = {
 export function createWebRouter(db) {
   const router = Router();
 
-  const canonicalFor = (path) => (shop.siteUrl ? `${shop.siteUrl}${path}` : null);
-  const absoluteUrl = (value) => {
+  // `shop` is read per request (see getShop), so edits to data/shop.json show up without a restart.
+  const canonicalFor = (shop, path) => (shop.siteUrl ? `${shop.siteUrl}${path}` : null);
+  const absoluteUrl = (shop, value) => {
     if (!value) return null;
     if (value.startsWith('/')) return shop.siteUrl ? `${shop.siteUrl}${value}` : null;
     return value;
@@ -97,6 +98,7 @@ export function createWebRouter(db) {
 
   // Helpers every view can use.
   router.use((req, res, next) => {
+    const shop = getShop();
     Object.assign(res.locals, {
       shop,
       assetVersion: req.app.locals.assetVersion ?? '',
@@ -123,6 +125,7 @@ export function createWebRouter(db) {
   // Home
   router.get('/', asyncRoute(async (req, res, next) => {
     /* #swagger.ignore = true */
+    const { shop } = res.locals;
     const [categoryRows, productRows, total] = await Promise.all([
       db.category.findMany({ orderBy: { name: 'asc' }, select: categorySelect }),
       db.product.findMany({
@@ -140,7 +143,7 @@ export function createWebRouter(db) {
         shop.description ||
         `Browse the ${shop.name} battery catalogue${shop.enquiry ? ` and ask about any product ${shop.enquiry}` : ''}.`,
       activeNav: 'home',
-      canonical: canonicalFor('/'),
+      canonical: canonicalFor(shop, '/'),
       categories: toCategoryList(categoryRows).filter((category) => category.count > 0),
       products: productRows.map(toProduct),
       total,
@@ -150,6 +153,7 @@ export function createWebRouter(db) {
   // Product list with simple filters: category, brand and search.
   router.get('/products', asyncRoute(async (req, res, next) => {
     /* #swagger.ignore = true */
+    const { shop } = res.locals;
     const category = SLUG.test(text(req.query.category, 80)) ? text(req.query.category, 80) : '';
     const brand = text(req.query.brand, 100);
     const q = text(req.query.q, 100);
@@ -215,7 +219,7 @@ export function createWebRouter(db) {
       description: `Browse ${selectedCategory ? selectedCategory.name.toLowerCase() : 'batteries'} from ${shop.name}${shop.enquiry ? ` and ask about any product ${shop.enquiry}` : ''}.`,
       activeNav: 'products',
       robots: q || brand ? 'noindex,follow' : null,
-      canonical: canonicalFor(buildUrl('/products', { category, page })),
+      canonical: canonicalFor(shop, buildUrl('/products', { category, page })),
       heading,
       categories: categories.filter((item) => item.count > 0),
       selectedCategory,
@@ -233,6 +237,7 @@ export function createWebRouter(db) {
   // Product details, addressed by the product's unique slug.
   router.get('/products/:slug', asyncRoute(async (req, res, next) => {
     /* #swagger.ignore = true */
+    const { shop } = res.locals;
     const { slug } = req.params;
     const row = SLUG.test(slug) && slug.length <= 200
       ? await db.product.findFirst({ where: { slug, active: true }, include: { category: true } })
@@ -246,8 +251,8 @@ export function createWebRouter(db) {
         summarize(product.description) ||
         `${product.name} by ${product.brand}${shop.enquiry ? `. Ask about availability ${shop.enquiry}.` : '.'}`,
       activeNav: 'products',
-      canonical: canonicalFor(`/products/${product.slug}`),
-      ogImage: absoluteUrl(product.imageUrl),
+      canonical: canonicalFor(shop, `/products/${product.slug}`),
+      ogImage: absoluteUrl(shop, product.imageUrl),
       bodyClass: shop.whatsapp || shop.phone ? 'has-enquiry-bar' : '',
       product,
     });
@@ -256,6 +261,7 @@ export function createWebRouter(db) {
   // About
   router.get('/about', asyncRoute(async (req, res, next) => {
     /* #swagger.ignore = true */
+    const { shop } = res.locals;
     let catalogue = null;
     if (!shop.about.length) {
       // No approved shop introduction yet: describe only what the database actually holds.
@@ -273,7 +279,7 @@ export function createWebRouter(db) {
       title: 'About',
       description: summarize(shop.about[0]) || shop.description || `About ${shop.name}.`,
       activeNav: 'about',
-      canonical: canonicalFor('/about'),
+      canonical: canonicalFor(shop, '/about'),
       catalogue,
     });
   }));
@@ -281,11 +287,12 @@ export function createWebRouter(db) {
   // Contact
   router.get('/contact', (req, res, next) => {
     /* #swagger.ignore = true */
+    const { shop } = res.locals;
     sendPage(res, next, 'contact', {
       title: 'Contact',
       description: `Phone, WhatsApp, address and opening hours for ${shop.name}.`,
       activeNav: 'contact',
-      canonical: canonicalFor('/contact'),
+      canonical: canonicalFor(shop, '/contact'),
     });
   });
 
