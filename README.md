@@ -14,9 +14,8 @@ Node.js 20+, Express, EJS, PostgreSQL, Prisma 6. Prices are stored as whole **pa
 3. `docker compose up -d` (starts PostgreSQL).
 4. `npm install` and `npx prisma generate`
 5. `npx prisma migrate deploy`
-6. `npm run db:seed` (creates the battery categories)
-7. `npm run admin:setup` and paste the printed lines into `.env` (see below)
-8. `npm run dev`, then open `http://localhost:4000` and `http://localhost:4000/admin/login`
+6. `npm run admin:setup` and paste the printed lines into `.env` (see below)
+7. `npm run dev`, then open `http://localhost:4000` and `http://localhost:4000/admin/login` (add categories in `/admin/categories` or import the catalogue)
 
 Health check: `http://localhost:4000/health`.
 

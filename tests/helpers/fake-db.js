@@ -17,10 +17,25 @@ export function createFakeDb({ categories = [], products = [] } = {}) {
     return fn(...args);
   };
 
-  const withCategory = (product) => ({
-    ...product,
-    category: categories.find((category) => category.id === product.categoryId),
-  });
+  const CHILD_RELATIONS = ['variations', 'features', 'specs', 'labels'];
+
+  const sortChildRows = (rows = [], spec) => {
+    const withDefaults = rows.map((item, index) => ({ position: index, ...item }));
+    const orderBy = spec && typeof spec === 'object' && spec.orderBy ? spec.orderBy : { position: 'asc' };
+    return sortBy(withDefaults, orderBy);
+  };
+
+  const applyInclude = (row, include) => {
+    if (!include) return row;
+    const result = { ...row };
+    if (include.category) {
+      result.category = categories.find((category) => category.id === row.categoryId);
+    }
+    for (const rel of CHILD_RELATIONS) {
+      if (include[rel]) result[rel] = sortChildRows(row[rel] ?? [], include[rel]);
+    }
+    return result;
+  };
 
   const test = (value, condition) => {
     if (condition && typeof condition === 'object') {
@@ -111,17 +126,15 @@ export function createFakeDb({ categories = [], products = [] } = {}) {
         }
         rows = rows.slice(skip, take === undefined ? undefined : skip + take).map((row) => ({ ...row })); // copies, like a real database
         if (select) return rows.map((row) => Object.fromEntries(Object.keys(select).map((key) => [key, row[key]])));
-        return include?.category ? rows.map(withCategory) : rows;
+        return include ? rows.map((row) => applyInclude(row, include)) : rows;
       }),
       findFirst: guard(async ({ where, include } = {}) => {
         const found = products.find((p) => productMatches(p, where));
-        if (!found) return null;
-        const row = { ...found };
-        return include?.category ? withCategory(row) : row;
+        return found ? applyInclude({ ...found }, include) : null;
       }),
-      findUnique: guard(async ({ where }) => {
+      findUnique: guard(async ({ where, include }) => {
         const found = products.find((p) => productMatches(p, where));
-        return found ? { ...found } : null;
+        return found ? applyInclude({ ...found }, include) : null;
       }),
       count: guard(async ({ where } = {}) => products.filter((p) => productMatches(p, where)).length),
       create: guard(async ({ data }) => {

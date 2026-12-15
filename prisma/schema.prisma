@@ -16,19 +16,81 @@ model Category {
 }
 
 model Product {
-  id          String    @id @default(uuid())
-  name        String
-  slug        String    @unique
-  brand       String
-  sku         String    @unique
-  description String?
-  imageUrl    String?
-  pricePaise  Int
-  stock       Int       @default(0)
-  active      Boolean   @default(true)
-  categoryId  String
-  category    Category  @relation(fields: [categoryId], references: [id])
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id              String             @id @default(uuid())
+  name            String
+  slug            String             @unique
+  brand           String
+  sku             String             @unique
+  description     String?
+  imageUrl        String?
+  pricePaise      Int
+  stock           Int                @default(0)
+  active          Boolean            @default(true)
+  categoryId      String
+  category        Category           @relation(fields: [categoryId], references: [id])
+  mrpPaise        Int?
+  discountPct     Int?
+  capacityLabel   String?
+  capacityAh      Float?
+  warrantyText    String?
+  warrantyMonths  Int?
+  sourceInStock   Boolean?
+  sourceScrapedAt DateTime?
+  reviewedAt      DateTime?
+  variations      ProductVariation[]
+  features        ProductFeature[]
+  specs           ProductSpec[]
+  labels          ProductLabel[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
   @@index([categoryId, active])
+}
+
+model ProductVariation {
+  id                String   @id @default(uuid())
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label             String
+  exchangeType      String?
+  pricePaise        Int?
+  mrpPaise          Int?
+  sku               String?
+  inStock           Boolean?
+  sourceVariationId Int?
+  position          Int      @default(0)
+
+  @@index([productId])
+}
+
+model ProductFeature {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position  Int     @default(0)
+  text      String
+
+  @@index([productId])
+}
+
+model ProductSpec {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position  Int     @default(0)
+  name      String
+  value     String
+
+  @@index([productId])
+}
+
+model ProductLabel {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position  Int     @default(0)
+  label     String
+
+  @@index([productId])
+  @@index([label])
 }
