@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:dev": "prisma migrate dev",
     "db:seed": "node prisma/seed.js",
+    "catalogue:import": "node scripts/import-catalogue.js",
     "admin:setup": "node scripts/admin-setup.js",
     "test": "node --test tests/*.test.js",
     "test:db": "node --test tests/db/*.test.js"
