@@ -30,10 +30,6 @@ let h;
 let CAR;
 
 async function reset() {
-  await db.orderItem.deleteMany();
-  await db.cartItem.deleteMany();
-  await db.payment.deleteMany();
-  await db.order.deleteMany();
   await db.product.deleteMany();
   await db.category.deleteMany();
 }

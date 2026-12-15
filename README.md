@@ -62,7 +62,7 @@ Sign in with the password and a recovery code in place of the 6-digit code (each
 - Login limits: 5 failed attempts per 15 minutes per visitor address, and 20 failures across all addresses pause the login form for 15 minutes.
 - Every sign-in and every save is appended to `data/admin-log.jsonl` (what changed, with old and new values; never passwords or codes).
 - There is no product delete: hide the product instead (it can be shown again). Page addresses of products never change after they are created.
-- Orders, customers and payments do not exist in the app. The old database tables for them are left in place, unused.
+- Orders, customers and payments do not exist in the app.
 
 ## Tests
 
