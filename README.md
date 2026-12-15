@@ -63,10 +63,27 @@ Sign in with the password and a recovery code in place of the 6-digit code (each
 - There is no product delete: hide the product instead (it can be shown again). Page addresses of products never change after they are created.
 - Orders, customers and payments do not exist in the app.
 
+## Importing the catalogue
+
+The product catalogue is loaded from a JSON file with one command. Keep the file in `data/import/` (the `data/` folder is git-ignored; the file holds another site's links and text and must never be committed).
+
+```
+mkdir -p data/import        # then copy the JSON file into it
+npm run catalogue:import -- data/import/<file>.json --dry-run     # writes nothing, prints the totals
+npm run catalogue:import -- data/import/<file>.json              # imports; new products are hidden
+npm run catalogue:import -- data/import/<file>.json --publish     # imports; new products are visible (development only)
+```
+
+- URLs and images are not imported. Prices are stored as whole paise; a price above the shop maximum (the same limit as the admin) skips that product.
+- The first label in each record that is one of the 15 product types becomes the category; every label is kept. Five products with no type label are assigned by an override list in `src/lib/catalogue-import.js`. Anything else without a type is reported and skipped.
+- A product is matched by SKU, ignoring capitals. Products the owner has saved in the admin (`reviewedAt` set) are never changed by a re-run. Other products are refreshed from the file.
+- The import stops without writing if any imported text contains a link, email address or phone number.
+- The command exits with code 1 if the file is unusable, any record was skipped, or any product failed. Each product is written in its own transaction, so one failure never leaves half a product.
+
 ## Tests
 
-- `npm test` runs the unit and page tests (no database needed).
-- `npm run test:db` runs the admin product and category flows against a real PostgreSQL database. Create a separate database whose name ends in `_test` (for example `battery_shop_test`), apply the migrations to it with `DATABASE_URL=<its url> npx prisma migrate deploy`, and set `DATABASE_URL_TEST`. The tests **empty that database's tables** and refuse to run unless its name ends in `_test`.
+- `npm test` runs the unit and page tests (no database needed), including the catalogue import tests.
+- `npm run test:db` runs the admin product and category flows and the catalogue import (create, re-run, reviewed-product protection) against a real PostgreSQL database. Create a separate database whose name ends in `_test` (for example `battery_shop_test`), apply the migrations to it with `DATABASE_URL=<its url> npx prisma migrate deploy`, and set `DATABASE_URL_TEST`. The tests **empty that database's tables** and refuse to run unless its name ends in `_test`.
 
 ## Launch checklist
 

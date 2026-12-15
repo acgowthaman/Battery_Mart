@@ -3,7 +3,7 @@
  * and transactional Prisma persistence.
  */
 
-import { slugCandidate, slugify } from './product-schema.js';
+import { MAX_PRICE_PAISE, slugCandidate, slugify } from './product-schema.js';
 
 export const PRIMARY_CATEGORY_NAMES = [
   'CAR / SUV / MPV Battery',
@@ -52,7 +52,11 @@ export function rupeesValueToPaise(value) {
   if (!raw) return { ok: true, value: null };
   const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(raw);
   if (!match) return { ok: false, error: `Invalid price "${raw}"` };
-  return { ok: true, value: Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0') || 0) };
+  const paise = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0') || 0);
+  if (paise > MAX_PRICE_PAISE) {
+    return { ok: false, error: `Price "${raw}" is above the maximum of ${MAX_PRICE_PAISE / 100} rupees` };
+  }
+  return { ok: true, value: paise };
 }
 
 /** Resolve canonical brand spellings by merging case variants (most frequent wins). */
