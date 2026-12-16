@@ -1112,6 +1112,18 @@ address {
   white-space: pre-line;
 }
 
+.feature-list {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 65ch;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.feature-list li {
+  overflow-wrap: anywhere;
+}
+
 .product-detail__back {
   margin-top: var(--space-5);
   font-weight: 600;

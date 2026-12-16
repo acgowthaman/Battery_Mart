@@ -1,5 +1,5 @@
 <%# params: product, eager (boolean) %>
-<% const cardPrice = formatPrice(locals.product.pricePaise); %>
+<% const cardPrice = listingPrice(locals.product); %>
 <article class="product-card">
   <div class="product-card__media">
     <%- include('product-image', { product: locals.product, size: 'card', eager: locals.eager }) %>

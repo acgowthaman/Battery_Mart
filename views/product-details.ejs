@@ -1,6 +1,6 @@
 <%
-  const detailPrice = formatPrice(product.pricePaise);
-  const descriptionParagraphs = toParagraphs(product.description);
+  const detailPrice = listingPrice(product);
+  const features = (product.features || []).filter((feature) => String(feature.text || '').trim());
   const hasChannels = Boolean(shop.whatsapp || shop.phone);
 %>
 <div class="container">
@@ -22,6 +22,15 @@
       <p class="product-detail__price"><%= detailPrice || 'Ask for price' %></p>
       <% if (shop.showStock) { %><p class="product-detail__stock"><%= stockLabel(product.stock) %></p><% } %>
 
+      <% if (pricingRows.length) { %>
+        <section class="product-detail__section" aria-labelledby="pricing-title">
+          <h2 class="product-detail__heading" id="pricing-title">Pricing</h2>
+          <dl class="detail-list">
+            <% pricingRows.forEach((row) => { %><div class="detail-list__row"><dt><%= row.label %></dt><dd><%= row.value %></dd></div><% }) %>
+          </dl>
+        </section>
+      <% } %>
+
       <% if (hasChannels) { %>
         <section class="enquiry" aria-labelledby="enquiry-title">
           <h2 class="enquiry__title" id="enquiry-title">Ask about this battery</h2>
@@ -40,11 +49,31 @@
         </section>
       <% } %>
 
+      <% if (features.length) { %>
+        <section class="product-detail__section" aria-labelledby="features-title">
+          <h2 class="product-detail__heading" id="features-title">Features</h2>
+          <ul class="feature-list">
+            <% features.forEach((feature) => { %><li><%= feature.text %></li><% }) %>
+          </ul>
+        </section>
+      <% } %>
+
+      <% if (specs.length) { %>
+        <section class="product-detail__section" aria-labelledby="specs-title">
+          <h2 class="product-detail__heading" id="specs-title">Specifications</h2>
+          <dl class="detail-list">
+            <% specs.forEach((spec) => { %><div class="detail-list__row"><dt><%= spec.name %></dt><dd><%= spec.value %></dd></div><% }) %>
+          </dl>
+        </section>
+      <% } %>
+
       <section class="product-detail__section" aria-labelledby="details-title">
         <h2 class="product-detail__heading" id="details-title">Details</h2>
         <dl class="detail-list">
           <div class="detail-list__row"><dt>Brand</dt><dd><%= product.brand %></dd></div>
           <div class="detail-list__row"><dt>Model / SKU</dt><dd><%= product.sku %></dd></div>
+          <% if (product.capacityLabel) { %><div class="detail-list__row"><dt>Capacity</dt><dd><%= product.capacityLabel %></dd></div><% } %>
+          <% if (product.warrantyText) { %><div class="detail-list__row"><dt>Warranty</dt><dd><%= product.warrantyText %></dd></div><% } %>
           <div class="detail-list__row"><dt>Category</dt><dd><a href="<%= buildUrl('/products', { category: product.category.slug }) %>"><%= product.category.name %></a></dd></div>
         </dl>
       </section>

@@ -63,3 +63,72 @@ export function summarize(text, max = 155) {
 export function stockLabel(stock) {
   return Number(stock) > 0 ? 'In stock' : 'Out of stock';
 }
+
+const positivePrices = (variations) =>
+  (variations ?? []).map((v) => v?.pricePaise).filter((p) => Number.isInteger(p) && p > 0);
+
+/**
+ * Price shown on cards and at the top of the product page:
+ * "From ₹X" when the product has two or more different option prices, otherwise the plain price.
+ * Returns null when there is no price (callers then show "Ask for price").
+ */
+export function listingPrice(product) {
+  const prices = positivePrices(product?.variations);
+  if (prices.length >= 2 && Math.min(...prices) !== Math.max(...prices)) {
+    return `From ${formatPrice(Math.min(...prices))}`;
+  }
+  return formatPrice(product?.pricePaise);
+}
+
+/** Rows for the "Pricing" section: each priced option, then the MRP. Empty when there is nothing to show. */
+export function pricingRows(product) {
+  const rows = (product?.variations ?? [])
+    .filter((v) => Number.isInteger(v?.pricePaise) && v.pricePaise > 0 && String(v?.label ?? '').trim())
+    .map((v) => ({ label: String(v.label).trim(), value: formatPrice(v.pricePaise) }));
+  const mrp = formatPrice(product?.mrpPaise);
+  if (mrp) rows.push({ label: 'MRP', value: mrp });
+  return rows;
+}
+
+/** Specs worth showing. A spec named "Price" only repeats the option names, so it is left out. */
+export function visibleSpecs(product) {
+  return (product?.specs ?? []).filter(
+    (spec) => String(spec?.name ?? '').trim() && String(spec?.value ?? '').trim() && String(spec.name).trim().toLowerCase() !== 'price',
+  );
+}
+
+const normalizeLine = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .replace(/\s*\([^)]*\)\s*$/, '') // a trailing "(MODEL)"
+    .replace(/[\s.:;,-]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Description paragraphs for display. The imported description repeats the product name and
+ * the feature lines, which the page now shows on their own, so those lines are left out here.
+ * The stored text is not changed.
+ */
+export function descriptionParagraphs(product) {
+  const skip = new Set(
+    [
+      product?.name,
+      product?.sku,
+      `${product?.brand ?? ''} ${product?.sku ?? ''}`,
+      `${product?.brand ?? ''} ${product?.name ?? ''}`,
+      ...(product?.features ?? []).map((feature) => feature?.text),
+    ]
+      .map(normalizeLine)
+      .filter(Boolean),
+  );
+  return toParagraphs(product?.description)
+    .map((paragraph) =>
+      paragraph
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line && !skip.has(normalizeLine(line)))
+        .join('\n'),
+    )
+    .filter(Boolean);
+}

@@ -4,7 +4,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { asyncRoute } from '../lib/http.js';
 import { getShop, whatsappUrl, telUrl, productEnquiryText, GENERAL_ENQUIRY_TEXT } from '../lib/shop.js';
-import { formatPrice, safeImageUrl, buildUrl, toParagraphs, summarize, stockLabel } from '../lib/view-helpers.js';
+import {
+  formatPrice, safeImageUrl, buildUrl, toParagraphs, summarize, stockLabel,
+  listingPrice, pricingRows, visibleSpecs, descriptionParagraphs,
+} from '../lib/view-helpers.js';
 
 const VIEWS_DIR = fileURLToPath(new URL('../../views/', import.meta.url));
 const PUBLIC_DIR = fileURLToPath(new URL('../../public/', import.meta.url));
@@ -67,6 +70,16 @@ function sendPage(res, onError, view, locals = {}, status = 200) {
 const toCategoryList = (rows) =>
   rows.map((row) => ({ id: row.id, name: row.name, slug: row.slug, count: row._count?.products ?? 0 }));
 
+// The cards only need the option prices (to show "From ₹X").
+const CARD_VARIATIONS = { select: { pricePaise: true } };
+
+const DETAIL_INCLUDE = {
+  category: true,
+  variations: { orderBy: { position: 'asc' } },
+  features: { orderBy: { position: 'asc' } },
+  specs: { orderBy: { position: 'asc' } },
+};
+
 const toProduct = (row) => ({ ...row, imageUrl: safeImageUrl(row.imageUrl) });
 
 const categorySelect = {
@@ -97,6 +110,7 @@ export function createWebRouter(db) {
       shop,
       assetVersion: req.app.locals.assetVersion ?? '',
       formatPrice,
+      listingPrice,
       buildUrl,
       toParagraphs,
       stockLabel,
@@ -122,7 +136,7 @@ export function createWebRouter(db) {
       db.category.findMany({ orderBy: { name: 'asc' }, select: categorySelect }),
       db.product.findMany({
         where: { active: true },
-        include: { category: true },
+        include: { category: true, variations: CARD_VARIATIONS },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         take: HOME_PRODUCT_COUNT,
       }),
@@ -177,7 +191,7 @@ export function createWebRouter(db) {
       db.product.count({ where }),
       db.product.findMany({
         where,
-        include: { category: true },
+        include: { category: true, variations: CARD_VARIATIONS },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
@@ -230,21 +244,25 @@ export function createWebRouter(db) {
     const { shop } = res.locals;
     const { slug } = req.params;
     const row = SLUG.test(slug) && slug.length <= 200
-      ? await db.product.findFirst({ where: { slug, active: true }, include: { category: true } })
+      ? await db.product.findFirst({ where: { slug, active: true }, include: DETAIL_INCLUDE })
       : null;
     if (!row) return notFound(res, next);
 
     const product = toProduct(row);
+    const paragraphs = descriptionParagraphs(product);
     sendPage(res, next, 'product-details', {
       title: `${product.name} by ${product.brand}`,
       description:
-        summarize(product.description) ||
+        summarize(paragraphs.join(' ')) ||
         `${product.name} by ${product.brand}${shop.enquiry ? `. Ask about availability ${shop.enquiry}.` : '.'}`,
       activeNav: 'products',
       canonical: canonicalFor(shop, `/products/${product.slug}`),
       ogImage: absoluteUrl(shop, product.imageUrl),
       bodyClass: shop.whatsapp || shop.phone ? 'has-enquiry-bar' : '',
       product,
+      descriptionParagraphs: paragraphs,
+      pricingRows: pricingRows(product),
+      specs: visibleSpecs(product),
     });
   }));
 
