@@ -3,6 +3,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { asyncRoute } from '../lib/http.js';
+import { categoriesByGroup, findGroup } from '../lib/home-groups.js';
 import { getShop, whatsappUrl, telUrl, productEnquiryText, GENERAL_ENQUIRY_TEXT } from '../lib/shop.js';
 import {
   formatPrice, safeImageUrl, buildUrl, toParagraphs, summarize, stockLabel,
@@ -150,7 +151,13 @@ export function createWebRouter(db) {
         `Browse the ${shop.name} battery catalogue${shop.enquiry ? ` and ask about any product ${shop.enquiry}` : ''}.`,
       activeNav: 'home',
       canonical: canonicalFor(shop, '/'),
-      categories: toCategoryList(categoryRows).filter((category) => category.count > 0),
+      groups: categoriesByGroup(toCategoryList(categoryRows))
+        .map((group) => ({
+          name: group.label,
+          count: group.categories.reduce((sum, category) => sum + category.count, 0),
+          href: buildUrl('/products', { group: group.key }),
+        }))
+        .filter((group) => group.count > 0),
       products: productRows.map(toProduct),
       total,
     });
@@ -165,8 +172,17 @@ export function createWebRouter(db) {
     const requestedPage = Number.parseInt(req.query.page, 10);
     const page = Number.isFinite(requestedPage) ? Math.min(100000, Math.max(1, requestedPage)) : 1;
 
+    const group = category ? null : findGroup(text(req.query.group, 40));
+
+    // Categories are few (about 15), so they are read first: a group is the categories whose names match it.
+    const categoryRows = await db.category.findMany({ orderBy: { name: 'asc' }, select: categorySelect });
+
     const where = { active: true };
     if (category) where.category = { slug: category };
+    else if (group) {
+      const members = categoriesByGroup(toCategoryList(categoryRows)).find((item) => item.key === group.key);
+      where.category = { slug: { in: members.categories.map((item) => item.slug) } };
+    }
     if (brand) where.brand = { equals: brand, mode: 'insensitive' };
     const terms = q.split(/\s+/).filter(Boolean).slice(0, 5);
     if (terms.length) {
@@ -176,12 +192,12 @@ export function createWebRouter(db) {
           { name: { contains: term, mode: 'insensitive' } },
           { brand: { contains: term, mode: 'insensitive' } },
           { sku: { contains: term, mode: 'insensitive' } },
+          { category: { name: { contains: term, mode: 'insensitive' } } },
         ],
       }));
     }
 
-    const [categoryRows, brandRows, total, productRows] = await Promise.all([
-      db.category.findMany({ orderBy: { name: 'asc' }, select: categorySelect }),
+    const [brandRows, total, productRows] = await Promise.all([
       db.product.findMany({
         where: { active: true },
         select: { brand: true },
@@ -200,7 +216,7 @@ export function createWebRouter(db) {
 
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (page > totalPages) {
-      return res.redirect(302, buildUrl('/products', { category, brand, q, page: totalPages }));
+      return res.redirect(302, buildUrl('/products', { category, group: group?.key, brand, q, page: totalPages }));
     }
 
     // One entry per brand, ignoring capitalisation differences in the data.
@@ -216,20 +232,21 @@ export function createWebRouter(db) {
 
     const categories = toCategoryList(categoryRows);
     const selectedCategory = categories.find((item) => item.slug === category) ?? null;
-    const hasFilters = Boolean(category || brand || q);
-    const heading = selectedCategory ? selectedCategory.name : 'Products';
+    const hasFilters = Boolean(category || group || brand || q);
+    const heading = selectedCategory ? selectedCategory.name : group ? group.heading : 'Products';
 
     sendPage(res, next, 'products', {
       title: page > 1 ? `${heading}, page ${page}` : heading,
-      description: `Browse ${selectedCategory ? selectedCategory.name.toLowerCase() : 'batteries'} from ${shop.name}${shop.enquiry ? ` and ask about any product ${shop.enquiry}` : ''}.`,
+      description: `Browse ${selectedCategory ? selectedCategory.name.toLowerCase() : group ? group.heading.toLowerCase() : 'batteries'} from ${shop.name}${shop.enquiry ? ` and ask about any product ${shop.enquiry}` : ''}.`,
       activeNav: 'products',
       robots: q || brand ? 'noindex,follow' : null,
-      canonical: canonicalFor(shop, buildUrl('/products', { category, page })),
+      canonical: canonicalFor(shop, buildUrl('/products', { category, group: group?.key, page })),
       heading,
       categories: categories.filter((item) => item.count > 0),
       selectedCategory,
       brands,
-      filters: { category, brand, q },
+      filters: { category, group: group?.key ?? '', brand, q },
+      selectedGroup: group,
       hasFilters,
       products: productRows.map(toProduct),
       total,

@@ -124,15 +124,17 @@ const html = async (path) => {
   return { res, body: await res.text() };
 };
 
-test('home lists real categories and products, and hides inactive and empty ones', async () => {
+test('home shows the top category groups (not every category) and hides inactive products', async () => {
   const { res, body } = await html('/');
   assert.equal(res.status, 200);
-  assert.match(body, /Car Batteries/);
-  assert.match(body, /Bike Batteries/);
+  assert.match(body, /href="\/products\?group=car"/); // "Car Batteries" belongs to the Car group
+  assert.doesNotMatch(body, /Bike Batteries/); // matches no group: reachable from the Products page instead
   assert.doesNotMatch(body, /Empty Category/);
   assert.doesNotMatch(body, /Hidden Battery/);
   assert.match(body, /<title>Battery catalogue \| Test Shop<\/title>/);
-  assert.match(body, /href="\/products\?category=car-batteries"/);
+  const products = await html('/products');
+  assert.match(products.body, /href="\/products\?category=bike-batteries"/);
+  assert.match(products.body, /href="\/products\?category=car-batteries"/);
 });
 
 test('product cards link to details and to a product-specific WhatsApp message', async () => {

@@ -27,6 +27,7 @@
           </div>
         <% } %>
         <% if (filters.category) { %><input type="hidden" name="category" value="<%= filters.category %>"><% } %>
+        <% if (filters.group) { %><input type="hidden" name="group" value="<%= filters.group %>"><% } %>
         <button class="button button--primary filters__submit" type="submit">Search</button>
       </div>
     </form>
@@ -35,7 +36,7 @@
       <nav class="category-filter" aria-labelledby="category-filter-title">
         <h2 class="category-filter__title" id="category-filter-title">Categories</h2>
         <ul class="category-filter__list">
-          <li><a class="category-filter__link" href="<%= buildUrl('/products', { brand: filters.brand, q: filters.q }) %>"<% if (!filters.category) { %> aria-current="true"<% } %>>All products</a></li>
+          <li><a class="category-filter__link" href="<%= buildUrl('/products', { brand: filters.brand, q: filters.q }) %>"<% if (!filters.category && !filters.group) { %> aria-current="true"<% } %>>All products</a></li>
           <% categories.forEach((item) => { %>
             <li><a class="category-filter__link" href="<%= buildUrl('/products', { category: item.slug, brand: filters.brand, q: filters.q }) %>"<% if (filters.category === item.slug) { %> aria-current="true"<% } %>><%= item.name %></a></li>
           <% }) %>
@@ -62,7 +63,7 @@
       }) %>
     <% } else { %>
       <div class="results-head">
-        <p class="results-head__count"><%= total %> <%= total === 1 ? 'product' : 'products' %><% if (selectedCategory) { %> in <%= selectedCategory.name %><% } %><% if (filters.q) { %> matching &ldquo;<%= filters.q %>&rdquo;<% } %><% if (filters.brand) { %> from <%= filters.brand %><% } %></p>
+        <p class="results-head__count"><%= total %> <%= total === 1 ? 'product' : 'products' %><% if (selectedCategory) { %> in <%= selectedCategory.name %><% } else if (selectedGroup) { %> in <%= selectedGroup.heading.toLowerCase() %><% } %><% if (filters.q) { %> matching &ldquo;<%= filters.q %>&rdquo;<% } %><% if (filters.brand) { %> from <%= filters.brand %><% } %></p>
         <% if (hasFilters) { %><a class="results-head__clear" href="/products">Clear filters</a><% } %>
       </div>
       <%- include('partials/product-grid', { products, eagerFirst: true }) %>

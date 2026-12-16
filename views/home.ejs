@@ -33,12 +33,12 @@
     </div>
   </section>
 <% } else { %>
-  <% if (categories.length) { %>
+  <% if (groups.length) { %>
     <section class="section" aria-labelledby="categories-title">
       <div class="container">
         <%- include('partials/section-heading', { id: 'categories-title', title: 'Shop by category', action: { href: '/products', label: `View all ${total} products` } }) %>
         <ul class="category-grid">
-          <% categories.forEach((item) => { %>
+          <% groups.forEach((item) => { %>
             <li><%- include('partials/category-card', { category: item }) %></li>
           <% }) %>
         </ul>
@@ -46,7 +46,7 @@
     </section>
   <% } %>
 
-  <section class="section<%= categories.length ? ' section--flush-top' : '' %>" aria-labelledby="latest-title">
+  <section class="section<%= groups.length ? ' section--flush-top' : '' %>" aria-labelledby="latest-title">
     <div class="container">
       <%- include('partials/section-heading', { id: 'latest-title', title: 'Latest products', action: total > products.length ? { href: '/products', label: 'See all products' } : null }) %>
       <%- include('partials/product-grid', { products }) %>

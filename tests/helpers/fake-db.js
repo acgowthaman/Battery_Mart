@@ -57,7 +57,7 @@ export function createFakeDb({ categories = [], products = [] } = {}) {
         if (!condition.some((part) => matchesRow(row, part, categoryOf))) return false;
       } else if (key === 'category') {
         const category = categoryOf?.(row);
-        if (!category || category.slug !== condition.slug) return false;
+        if (!category || !matchesRow(category, condition)) return false;
       } else if (!test(row[key], condition)) {
         return false;
       }
