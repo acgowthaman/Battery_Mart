@@ -1,0 +1,13 @@
+<p><a href="/admin/categories/new">&larr; Categories</a></p>
+<h1>Rename category</h1>
+<%- include('_alerts') %>
+<form method="post" action="/admin/categories/<%= category.id %>" class="stack card">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('_field', { f: { name: 'name', label: 'Category name', hint: 'Shown on the website and when choosing a category for a product.', value: values.name, error: errors.name, required: true } }) %>
+  <p class="muted">The page address stays <code>?category=<%= category.slug %></code>, so existing links keep working.</p>
+  <p class="muted">The home page groups categories by their name (Two-wheeler, Car, Truck, Inverter). To keep a category in one of those tiles, keep that word in its name.</p>
+  <p>
+    <button type="submit" class="button button--primary">Save name</button>
+    <a class="button button--secondary" href="/admin/categories/new">Cancel</a>
+  </p>
+</form>

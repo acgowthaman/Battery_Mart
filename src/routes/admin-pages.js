@@ -37,6 +37,8 @@ export function createAdminRouter(deps = {}) {
 
   router.get('/categories/new', wrap(handlers.categoryForm));
   router.post('/categories/new', wrap(handlers.categoryCreate));
+  router.get('/categories/:id', wrap(handlers.categoryEdit));
+  router.post('/categories/:id', wrap(handlers.categoryRename));
 
   router.use(handlers.errorPage);
   return router;

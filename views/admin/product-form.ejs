@@ -4,6 +4,10 @@
 <% if (!categories.length) { %>
   <div class="alert alert--warn" role="status">There are no categories yet. <a href="/admin/categories/new">Add a category</a> first, then come back.</div>
 <% } %>
+<% const hasOptions = mode === 'edit' && product.variations && product.variations.length > 0; %>
+<% if (mode === 'edit') { %>
+  <p class="muted"><% if (product.reviewedAt) { %>Reviewed on <%= new Date(product.reviewedAt).toISOString().slice(0, 10) %>.<% } else { %>Not reviewed yet. Saving this product marks it as reviewed, and the catalogue import will then leave it alone.<% } %></p>
+<% } %>
 <form method="post" action="<%= mode === 'edit' ? `/admin/products/${product.id}` : '/admin/products/new' %>" class="stack card">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <%- include('_field', { f: { name: 'name', label: 'Name', value: values.name, error: errors.name, required: true } }) %>
@@ -21,7 +25,21 @@
     <p class="field__hint"><a href="/admin/categories/new">Add a new category</a></p>
   </div>
 
+  <% if (hasOptions) { %>
+    <fieldset class="stack">
+      <legend><strong>Pricing options</strong></legend>
+      <p class="field__hint">Customers see each option on the product page. The lowest option price is the price shown on cards, as &ldquo;From&rdquo;. Leave an option blank if it has no price.</p>
+      <% product.variations.forEach((variation) => { %>
+        <%- include('_field', { f: { name: `vprice_${variation.id}`, label: variation.label, value: (values.variationPrices || {})[variation.id] || '', error: errors[`vprice_${variation.id}`], inputmode: 'decimal' } }) %>
+      <% }) %>
+    </fieldset>
+    <%- include('_field', { f: { name: 'price', label: 'Price (in rupees)', hint: 'Worked out from the pricing options above, so it cannot be typed here.', value: values.price, error: errors.price, extra: 'disabled' } }) %>
+  <% } else { %>
   <%- include('_field', { f: { name: 'price', label: 'Price (in rupees)', hint: 'Leave blank to show "Ask for price" on the website. Example: 4999 or 499.90', value: values.price, error: errors.price, inputmode: 'decimal', extra: 'data-price-input', after: `<p class="field__preview" aria-live="polite">Shown on the website as: <output data-price-output>${pricePreview ? pricePreview.replace(/&/g, '&amp;').replace(/</g, '&lt;') : 'Ask for price'}</output></p>` } }) %>
+  <% } %>
+  <%- include('_field', { f: { name: 'capacityLabel', label: 'Capacity', hint: 'For example 150 Ah. Optional.', value: values.capacityLabel, error: errors.capacityLabel } }) %>
+  <%- include('_field', { f: { name: 'warrantyText', label: 'Warranty', hint: 'As shown to customers, for example 48 Months. Optional.', value: values.warrantyText, error: errors.warrantyText } }) %>
+  <%- include('_field', { f: { name: 'warrantyMonths', label: 'Warranty (months)', hint: 'Whole months, for example 48. Optional.', value: values.warrantyMonths, error: errors.warrantyMonths, inputmode: 'numeric' } }) %>
   <%- include('_field', { f: { name: 'description', label: 'Description', hint: 'Plain text. Optional.', value: values.description, error: errors.description, textarea: true, rows: 5 } }) %>
   <%- include('_field', { f: { name: 'imageUrl', label: 'Image link', hint: 'Optional. A link starting with https://', value: values.imageUrl, error: errors.imageUrl, type: 'url', extra: 'data-image-input', after: '<p class="field__preview"><img class="preview-image" alt="" width="96" height="96" data-image-preview hidden></p>' } }) %>
   <% if (showStock) { %>
@@ -42,3 +60,22 @@
     <a class="button button--secondary" href="/admin/products">Cancel</a>
   </p>
 </form>
+<% const imported = mode === 'edit' && product.imported ? product.imported : null; %>
+<% if (imported && (imported.features.length || imported.specs.length || imported.labels.length)) { %>
+  <details class="card">
+    <summary><strong>Imported details</strong> (read-only)</summary>
+    <p class="muted">These came from the catalogue import. Editing them is not available yet.</p>
+    <% if (imported.features.length) { %>
+      <h2>Features</h2>
+      <ul class="plain"><% imported.features.forEach((feature) => { %><li><%= feature.text %></li><% }) %></ul>
+    <% } %>
+    <% if (imported.specs.length) { %>
+      <h2>Specifications</h2>
+      <ul class="plain"><% imported.specs.forEach((spec) => { %><li><strong><%= spec.name %>:</strong> <%= spec.value %></li><% }) %></ul>
+    <% } %>
+    <% if (imported.labels.length) { %>
+      <h2>Labels</h2>
+      <p><%= imported.labels.map((item) => item.label).join(', ') %></p>
+    <% } %>
+  </details>
+<% } %>

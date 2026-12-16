@@ -5,9 +5,9 @@
  * To change the home page tiles, edit this list.
  */
 export const HOME_GROUPS = [
-  { key: 'two-wheeler', label: 'Two-wheeler', heading: 'Two-wheeler batteries', pattern: /\b(?:2|two)[\s-]*wheeler\b/i },
-  { key: 'car', label: 'Car', heading: 'Car batteries', pattern: /\bcar\b/i },
-  { key: 'truck', label: 'Truck', heading: 'Truck batteries', pattern: /\btruck\b/i },
+  { key: 'two-wheeler', label: 'Two-wheeler', heading: 'Two-wheeler batteries', pattern: /\b(?:2|two)[\s-]*wheelers?\b/i },
+  { key: 'car', label: 'Car', heading: 'Car batteries', pattern: /\bcars?\b/i },
+  { key: 'truck', label: 'Truck', heading: 'Truck batteries', pattern: /\btrucks?\b/i },
   { key: 'inverter', label: 'Inverter', heading: 'Inverters and inverter batteries', pattern: /inverter/i },
 ];
 

@@ -3,7 +3,8 @@ import {
 } from '../lib/admin-auth.js';
 import { createAdminLog, diffFields } from '../lib/admin-log.js';
 import {
-  SLUG, UUID, paiseToRupees, rupeesToPaise, slugCandidate, slugify, validateCategoryForm, validateProductForm,
+  SLUG, UUID, headlinePaise, paiseToRupees, rupeesToPaise, slugCandidate, slugify, validateCategoryForm, validateProductForm,
+  validateVariationPrices,
 } from '../lib/product-schema.js';
 import { dataDir, listBackups, readShopFile, restoreBackup, saveShop } from '../lib/shop-store.js';
 import { getShop } from '../lib/shop.js';
@@ -18,7 +19,13 @@ import { buildUrl, formatPrice } from '../lib/view-helpers.js';
 
 export const PAGE_SIZE = 25;
 const SHOP_SAVED_FIELDS = ['name', 'description', 'phone', 'whatsapp', 'address', 'hours', 'directionsUrl', 'about', 'highlights', 'showStock'];
-const PRODUCT_AUDIT_FIELDS = ['name', 'brand', 'sku', 'categoryId', 'pricePaise', 'description', 'imageUrl', 'active', 'stock'];
+const PRODUCT_AUDIT_FIELDS = [
+  'name', 'brand', 'sku', 'categoryId', 'pricePaise', 'description', 'imageUrl', 'active', 'stock',
+  'capacityLabel', 'warrantyText', 'warrantyMonths',
+];
+// Everything shown read-only on the product form, in the order the form lists it.
+const CHILD_ROWS = { orderBy: { position: 'asc' } };
+const PRODUCT_WITH_DETAILS = { variations: CHILD_ROWS, features: CHILD_ROWS, specs: CHILD_ROWS, labels: CHILD_ROWS };
 const HIGHLIGHT_ROWS = 6;
 
 /** The first text value of a form field (a repeated field arrives as an array). */
@@ -148,6 +155,7 @@ export function createAdminHandlers({
         db.product.count({ where: { active: true } }),
         db.product.count({ where: { active: false } }),
         db.product.count({ where: { pricePaise: 0 } }),
+        db.product.count({ where: { reviewedAt: null } }),
       ]);
       counts = { shown, hidden, needsPrice };
     } catch (error) {
@@ -291,7 +299,7 @@ export function createAdminHandlers({
     return {
       q: str(query.q).trim().slice(0, 100),
       status: ['shown', 'hidden'].includes(str(query.status)) ? str(query.status) : '',
-      filter: str(query.filter) === 'needs-price' ? 'needs-price' : '',
+      filter: ['needs-price', 'not-reviewed'].includes(str(query.filter)) ? str(query.filter) : '',
       category: SLUG.test(category) ? category : '',
       brand: str(query.brand).trim().slice(0, 100),
       page: Number.isFinite(requestedPage) ? Math.min(100000, Math.max(1, requestedPage)) : 1,
@@ -304,6 +312,7 @@ export function createAdminHandlers({
     if (filters.status === 'shown') where.active = true;
     if (filters.status === 'hidden') where.active = false;
     if (filters.filter === 'needs-price') where.pricePaise = 0;
+    if (filters.filter === 'not-reviewed') where.reviewedAt = null;
     if (filters.category) where.category = { slug: filters.category };
     if (filters.brand) where.brand = { equals: filters.brand, mode: 'insensitive' };
     const terms = filters.q.split(/\s+/).filter(Boolean).slice(0, 5);
@@ -318,7 +327,7 @@ export function createAdminHandlers({
     }
 
     try {
-      const [rows, total, needsPrice, hidden, shown, categories, brandRows] = await Promise.all([
+      const [rows, total, needsPrice, notReviewed, hidden, shown, categories, brandRows] = await Promise.all([
         db.product.findMany({
           where,
           include: { category: true },
@@ -328,6 +337,7 @@ export function createAdminHandlers({
         }),
         db.product.count({ where }),
         db.product.count({ where: { pricePaise: 0 } }),
+        db.product.count({ where: { reviewedAt: null } }),
         db.product.count({ where: { active: false } }),
         db.product.count({ where: { active: true } }),
         db.category.findMany({ orderBy: { name: 'asc' } }),
@@ -362,11 +372,11 @@ export function createAdminHandlers({
         filters,
         products: rows.map((row) => ({
           id: row.id, name: row.name, brand: row.brand, sku: row.sku, active: row.active,
-          category: row.category?.name ?? '', price: formatPrice(row.pricePaise),
+          category: row.category?.name ?? '', price: formatPrice(row.pricePaise), reviewed: Boolean(row.reviewedAt),
         })),
         total,
         totalPages,
-        counts: { needsPrice, hidden, shown },
+        counts: { needsPrice, notReviewed, hidden, shown },
         categories: categories.map((item) => ({ slug: item.slug, name: item.name })),
         brands,
         pageSize: PAGE_SIZE,
@@ -378,18 +388,35 @@ export function createAdminHandlers({
     }
   }
 
-  const emptyProduct = { name: '', brand: '', sku: '', categoryId: '', price: '', description: '', imageUrl: '', active: true, stock: '' };
+  const emptyProduct = {
+    name: '', brand: '', sku: '', categoryId: '', price: '', description: '', imageUrl: '', active: true, stock: '',
+    capacityLabel: '', warrantyText: '', warrantyMonths: '', variationPrices: {},
+  };
 
   const productValues = (row) => ({
     name: row.name, brand: row.brand, sku: row.sku, categoryId: row.categoryId,
     price: paiseToRupees(row.pricePaise), description: row.description ?? '', imageUrl: row.imageUrl ?? '',
     active: row.active, stock: String(row.stock ?? 0),
+    capacityLabel: row.capacityLabel ?? '', warrantyText: row.warrantyText ?? '',
+    warrantyMonths: row.warrantyMonths == null ? '' : String(row.warrantyMonths),
+    variationPrices: Object.fromEntries((row.variations ?? []).map((v) => [v.id, paiseToRupees(v.pricePaise)])),
   });
 
   const submittedValues = (body) => ({
     name: str(body.name), brand: str(body.brand), sku: str(body.sku), categoryId: str(body.categoryId),
     price: str(body.price), description: str(body.description), imageUrl: str(body.imageUrl),
     active: ['on', 'true', '1', 'yes'].includes(str(body.active).toLowerCase()), stock: str(body.stock),
+    capacityLabel: str(body.capacityLabel), warrantyText: str(body.warrantyText), warrantyMonths: str(body.warrantyMonths),
+    variationPrices: Object.fromEntries(
+      Object.keys(body).filter((key) => key.startsWith('vprice_')).map((key) => [key.slice('vprice_'.length), str(body[key])]),
+    ),
+  });
+
+  /** What the edit form needs to know about a stored product. */
+  const productSummary = (row) => ({
+    id: row.id, name: row.name, slug: row.slug, active: row.active, reviewedAt: row.reviewedAt ?? null,
+    variations: (row.variations ?? []).map((v) => ({ id: v.id, label: v.label, pricePaise: v.pricePaise ?? null })),
+    imported: { features: row.features ?? [], specs: row.specs ?? [], labels: row.labels ?? [] },
   });
 
   async function productFormData() {
@@ -443,7 +470,7 @@ export function createAdminHandlers({
 
   const productNew = (req, res, next) => renderProductForm(req, res, next, { values: { ...emptyProduct } });
 
-  const loadProduct = async (id) => (UUID.test(id) ? db.product.findUnique({ where: { id } }) : null);
+  const loadProduct = async (id) => (UUID.test(id) ? db.product.findUnique({ where: { id }, include: PRODUCT_WITH_DETAILS }) : null);
 
   async function productEdit(req, res, next) {
     let product;
@@ -456,7 +483,7 @@ export function createAdminHandlers({
       return message(req, res, next, 404, 'Product not found', 'This product does not exist. It may have been removed.', [{ href: '/admin/products', label: 'Back to products' }]);
     }
     return renderProductForm(req, res, next, {
-      product: { id: product.id, name: product.name, slug: product.slug, active: product.active },
+      product: productSummary(product),
       values: productValues(product),
     });
   }
@@ -487,7 +514,7 @@ export function createAdminHandlers({
         const slug = slugCandidate(base, attempt);
         if (await db.product.findFirst({ where: { slug } })) continue;
         try {
-          const created = await db.product.create({ data: { ...checked.value, slug } });
+          const created = await db.product.create({ data: { ...checked.value, slug, reviewedAt: new Date() } });
           audit.record('product.create', { sku: created.sku, name: created.name, slug, pricePaise: created.pricePaise, active: created.active });
           return res.redirect(303, `/admin/products?saved=${slug}`);
         } catch (error) {
@@ -517,11 +544,14 @@ export function createAdminHandlers({
       return message(req, res, next, 404, 'Product not found', 'This product does not exist. It may have been removed.', [{ href: '/admin/products', label: 'Back to products' }]);
     }
     const values = submittedValues(req.body ?? {});
-    const product = { id: existing.id, name: existing.name, slug: existing.slug, active: existing.active };
+    const product = productSummary(existing);
     const form = (extra) => renderProductForm(req, res, next, { product, values, ...extra });
 
     const checked = validateProductForm(req.body, { showStock: shop.showStock });
-    if (!checked.ok) return form({ errors: checked.errors, error: 'Nothing was saved. Please fix the marked fields.', status: 422 });
+    const options = validateVariationPrices(existing.variations, req.body);
+    if (!checked.ok || !options.ok) {
+      return form({ errors: { ...(checked.errors ?? {}), ...options.errors }, error: 'Nothing was saved. Please fix the marked fields.', status: 422 });
+    }
 
     try {
       const category = await db.category.findUnique({ where: { id: checked.value.categoryId } });
@@ -529,9 +559,24 @@ export function createAdminHandlers({
       const clash = await skuTaken(checked.value.sku, existing.id);
       if (clash) return form({ errors: { sku: `Another product ("${clash.name}") already uses this model/SKU.` }, error: 'Nothing was saved. Please fix the marked fields.', status: 422 });
 
+      // Saving marks the product as reviewed, which protects it from catalogue re-imports.
+      const data = { ...checked.value, reviewedAt: new Date() };
+      if (options.updates.length) {
+        // With options on the form, the shown price is the lowest option price (the single price field is not used).
+        const merged = existing.variations.map((v) => options.updates.find((item) => item.id === v.id) ?? v);
+        data.pricePaise = headlinePaise(merged.map((v) => ({ pricePaise: v.to !== undefined ? v.to : v.pricePaise })));
+      } else if (existing.variations.length) {
+        delete data.pricePaise; // options exist but the form did not send them: never replace their price with a blank
+      }
+      const optionChanges = options.updates.filter((item) => item.from !== item.to);
+
       let updated;
       try {
-        updated = await db.product.update({ where: { id: existing.id }, data: checked.value }); // the slug is never changed
+        // One transaction: the product and its changed options are saved together or not at all.
+        [updated] = await db.$transaction([
+          db.product.update({ where: { id: existing.id }, data }), // the slug is never changed
+          ...optionChanges.map((item) => db.productVariation.update({ where: { id: item.id }, data: { pricePaise: item.to } })),
+        ]);
       } catch (error) {
         if (isUniqueError(error, 'sku')) {
           return form({ errors: { sku: 'Another product already uses this model/SKU.' }, error: 'Nothing was saved. Please fix the marked fields.', status: 422 });
@@ -539,7 +584,10 @@ export function createAdminHandlers({
         throw error;
       }
       const changes = diffFields(existing, updated, PRODUCT_AUDIT_FIELDS);
-      if (Object.keys(changes).length) audit.record('product.update', { sku: updated.sku, slug: updated.slug, changes });
+      const optionLog = optionChanges.map(({ label, from, to }) => ({ label, from, to }));
+      if (Object.keys(changes).length || optionLog.length) {
+        audit.record('product.update', { sku: updated.sku, slug: updated.slug, changes, ...(optionLog.length ? { options: optionLog } : {}) });
+      }
       return res.redirect(303, `/admin/products?saved=${existing.slug}`);
     } catch (error) {
       log.error('[admin] Could not save the product:', error?.message ?? error);
@@ -584,8 +632,10 @@ export function createAdminHandlers({
       values,
       errors,
       error,
-      categories: categories.map((item) => ({ name: item.name, slug: item.slug, count: item._count?.products ?? 0 })),
-      notice: req.query?.added === '1' ? 'Category added. You can now choose it when adding a product.' : null,
+      categories: categories.map((item) => ({ id: item.id, name: item.name, slug: item.slug, count: item._count?.products ?? 0 })),
+      notice: req.query?.added === '1'
+        ? 'Category added. You can now choose it when adding a product.'
+        : req.query?.renamed === '1' ? 'Category renamed.' : null,
     }, status);
   }
 
@@ -615,6 +665,63 @@ export function createAdminHandlers({
     } catch (error) {
       log.error('[admin] Could not save the category:', error?.message ?? error);
       return categoryPage(req, res, next, { values, error: 'The database is unavailable, so nothing was saved. Try again shortly.', status: 503, offline: true });
+    }
+  }
+
+  const loadCategory = async (id) => (UUID.test(id) ? db.category.findUnique({ where: { id } }) : null);
+  const categoryMissing = (req, res, next) =>
+    message(req, res, next, 404, 'Category not found', 'This category does not exist.', [{ href: '/admin/categories/new', label: 'Back to categories' }]);
+
+  async function categoryEditPage(req, res, next, category, { values, errors = {}, error = null, status = 200 }) {
+    return page(req, res, next, 'category-edit', {
+      title: `Rename ${category.name}`, nav: 'category', category, values, errors, error,
+    }, status);
+  }
+
+  async function categoryEdit(req, res, next) {
+    let category;
+    try {
+      category = await loadCategory(req.params.id);
+    } catch (error) {
+      return unavailable(req, res, next, error);
+    }
+    if (!category) return categoryMissing(req, res, next);
+    return categoryEditPage(req, res, next, category, { values: { name: category.name } });
+  }
+
+  async function categoryRename(req, res, next) {
+    if (!csrfOk(req)) return expired(req, res, next);
+    let category;
+    try {
+      category = await loadCategory(req.params.id);
+    } catch (error) {
+      return unavailable(req, res, next, error);
+    }
+    if (!category) return categoryMissing(req, res, next);
+
+    const previousName = category.name;
+    const values = { name: str(req.body?.name) };
+    const fail = (errors, status = 422) => categoryEditPage(req, res, next, category, { values, errors, error: 'Nothing was saved.', status });
+    const checked = validateCategoryForm(values);
+    if (!checked.ok) return fail(checked.errors);
+    if (checked.value.name === category.name) return res.redirect(303, '/admin/categories/new?renamed=1');
+
+    try {
+      const all = await db.category.findMany({ orderBy: { name: 'asc' } });
+      if (all.some((item) => item.id !== category.id && item.name.toLowerCase() === checked.value.name.toLowerCase())) {
+        return fail({ name: 'A category with this name already exists.' });
+      }
+      try {
+        await db.category.update({ where: { id: category.id }, data: { name: checked.value.name } }); // the page address (slug) stays the same
+      } catch (error) {
+        if (isUniqueError(error)) return fail({ name: 'A category with this name already exists.' });
+        throw error;
+      }
+      audit.record('category.update', { slug: category.slug, changes: { name: { from: previousName, to: checked.value.name } } });
+      return res.redirect(303, '/admin/categories/new?renamed=1');
+    } catch (error) {
+      log.error('[admin] Could not rename the category:', error?.message ?? error);
+      return categoryEditPage(req, res, next, category, { values, error: 'The database is unavailable, so nothing was saved. Try again shortly.', status: 503 });
     }
   }
 
@@ -654,6 +761,8 @@ export function createAdminHandlers({
     productBulk,
     categoryForm,
     categoryCreate,
+    categoryEdit,
+    categoryRename,
     errorPage,
   };
 }

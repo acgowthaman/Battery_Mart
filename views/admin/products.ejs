@@ -8,6 +8,7 @@
 <% } %>
 
 <nav class="quick" aria-label="Quick filters">
+  <a class="chip<%= filters.filter === 'not-reviewed' ? ' chip--on' : '' %>" href="<%= buildUrl('/admin/products', { filter: 'not-reviewed' }) %>">Not reviewed (<%= counts.notReviewed %>)</a>
   <a class="chip<%= filters.filter === 'needs-price' ? ' chip--on' : '' %>" href="<%= buildUrl('/admin/products', { filter: 'needs-price' }) %>">Needs price (<%= counts.needsPrice %>)</a>
   <a class="chip<%= filters.status === 'hidden' && !filters.filter ? ' chip--on' : '' %>" href="<%= buildUrl('/admin/products', { status: 'hidden' }) %>">Hidden (<%= counts.hidden %>)</a>
   <a class="chip<%= filters.status === 'shown' && !filters.filter ? ' chip--on' : '' %>" href="<%= buildUrl('/admin/products', { status: 'shown' }) %>">Shown (<%= counts.shown %>)</a>
@@ -63,7 +64,7 @@
             <td data-label="Product"><strong><%= product.name %></strong><br><span class="muted"><%= product.brand %> &middot; <%= product.sku %></span></td>
             <td data-label="Category"><%= product.category %></td>
             <td data-label="Price"><%= product.price || 'Not set' %></td>
-            <td data-label="Status"><span class="badge<%= product.active ? ' badge--on' : '' %>"><%= product.active ? 'Shown' : 'Hidden' %></span></td>
+            <td data-label="Status"><span class="badge<%= product.active ? ' badge--on' : '' %>"><%= product.active ? 'Shown' : 'Hidden' %></span><% if (!product.reviewed) { %> <span class="badge">Not reviewed</span><% } %></td>
             <td><a class="button button--secondary button--small" href="/admin/products/<%= product.id %>">Edit<span class="visually-hidden"> <%= product.name %></span></a></td>
           </tr>
         <% }) %>

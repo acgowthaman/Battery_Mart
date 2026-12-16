@@ -38,6 +38,7 @@ export function createFakeDb({ categories = [], products = [] } = {}) {
   };
 
   const test = (value, condition) => {
+    if (condition === null) return value == null; // a column that was never set reads as null
     if (condition && typeof condition === 'object') {
       if ('in' in condition) return condition.in.includes(value);
       const a = String(value ?? '');
@@ -87,7 +88,7 @@ export function createFakeDb({ categories = [], products = [] } = {}) {
   const productCount = (category, where) =>
     products.filter((p) => p.categoryId === category.id && (where ? productMatches(p, where) : true)).length;
 
-  return {
+  const db = {
     setDown(value) { down = Boolean(value); },
     _categories: categories,
     _products: products,
@@ -102,14 +103,32 @@ export function createFakeDb({ categories = [], products = [] } = {}) {
               : products.filter((p) => p.categoryId === category.id && p.active).length;
           return { ...category, _count: { products: counted } };
         })),
-      findFirst: guard(async ({ where } = {}) => categories.find((item) => matchesRow(item, where)) ?? null),
-      findUnique: guard(async ({ where }) => categories.find((item) => matchesRow(item, where)) ?? null),
+      findFirst: guard(async ({ where } = {}) => { const found = categories.find((item) => matchesRow(item, where)); return found ? { ...found } : null; }),
+      findUnique: guard(async ({ where }) => { const found = categories.find((item) => matchesRow(item, where)); return found ? { ...found } : null; }),
+      update: guard(async ({ where, data }) => {
+        const row = categories.find((item) => matchesRow(item, where));
+        if (!row) throw Object.assign(new Error('Record not found'), { code: 'P2025' });
+        if (data.name && categories.some((item) => item !== row && item.name === data.name)) throw unique('name');
+        Object.assign(row, data);
+        return { ...row };
+      }),
       create: guard(async ({ data }) => {
         if (categories.some((item) => item.slug === data.slug)) throw unique('slug');
         if (categories.some((item) => item.name === data.name)) throw unique('name');
         const created = { id: newId(), createdAt: new Date(), ...data };
         categories.push(created);
         return created;
+      }),
+    },
+    // A transaction given a list of calls (already started) or a function; the fake has no rollback.
+    $transaction: guard(async (work) => (typeof work === 'function' ? work(db) : Promise.all(work))),
+    productVariation: {
+      update: guard(async ({ where, data }) => {
+        for (const product of products) {
+          const row = (product.variations ?? []).find((item) => item.id === where.id);
+          if (row) { Object.assign(row, data); return { ...row }; }
+        }
+        throw Object.assign(new Error('Record not found'), { code: 'P2025' });
       }),
     },
     product: {
@@ -158,4 +177,5 @@ export function createFakeDb({ categories = [], products = [] } = {}) {
       }),
     },
   };
+  return db;
 }

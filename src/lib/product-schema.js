@@ -8,6 +8,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 export const MAX_PRICE_PAISE = 100_000_000; // ₹10,00,000
 const MAX_STOCK = 1_000_000;
+const MAX_WARRANTY_MONTHS = 600;
 
 const text = (value) => (typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim());
 
@@ -108,9 +109,29 @@ export function validateProductForm(input, { showStock = false } = {}) {
     else stock = Number(raw);
   }
 
+  // Warranty and capacity are optional and only read when the form sends them, so older forms keep working.
+  const extra = {};
+  if ('warrantyText' in source) {
+    const warranty = text(source.warrantyText).replace(/\s+/g, ' ');
+    if (warranty.length > 100) errors.warrantyText = 'The warranty text can have at most 100 characters.';
+    else extra.warrantyText = warranty || null;
+  }
+  if ('warrantyMonths' in source) {
+    const raw = text(source.warrantyMonths);
+    if (raw === '') extra.warrantyMonths = null;
+    else if (!/^\d{1,3}$/.test(raw) || Number(raw) > MAX_WARRANTY_MONTHS) errors.warrantyMonths = 'Enter the warranty as whole months, for example 24.';
+    else extra.warrantyMonths = Number(raw);
+  }
+  if ('capacityLabel' in source) {
+    const capacity = text(source.capacityLabel).replace(/\s+/g, ' ');
+    if (capacity.length > 50) errors.capacityLabel = 'The capacity can have at most 50 characters.';
+    else extra.capacityLabel = capacity || null;
+  }
+
   if (Object.keys(errors).length) return { ok: false, errors };
 
   const value = {
+    ...extra,
     name,
     brand,
     sku,
@@ -132,4 +153,28 @@ export function validateCategoryForm(input) {
   const slug = slugify(name, '');
   if (!slug) return { ok: false, errors: { name: 'Use some letters or numbers in the name.' } };
   return { ok: true, value: { name, slug } };
+}
+
+/**
+ * Checks the option prices on the product form. Each option has a field named `vprice_<id>`;
+ * an option whose field is missing is left alone. A blank price means "this option has no price".
+ * Returns { ok, errors, updates: [{ id, label, from, to }] } (prices in paise, or null).
+ */
+export function validateVariationPrices(variations = [], source = {}) {
+  const errors = {};
+  const updates = [];
+  for (const variation of variations ?? []) {
+    const key = `vprice_${variation.id}`;
+    if (!(key in (source ?? {}))) continue;
+    const parsed = rupeesToPaise(source[key]);
+    if (!parsed.ok) errors[key] = parsed.error;
+    else updates.push({ id: variation.id, label: variation.label, from: variation.pricePaise ?? null, to: parsed.paise > 0 ? parsed.paise : null });
+  }
+  return { ok: Object.keys(errors).length === 0, errors, updates };
+}
+
+/** The price shown for a product with options: its lowest option price, or 0 ("Ask for price") when none is priced. */
+export function headlinePaise(variations = []) {
+  const prices = (variations ?? []).map((v) => v?.pricePaise).filter((price) => Number.isInteger(price) && price > 0);
+  return prices.length ? Math.min(...prices) : 0;
 }
