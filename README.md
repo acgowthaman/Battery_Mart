@@ -80,6 +80,23 @@ npm run catalogue:import -- data/import/<file>.json --publish     # imports; new
 - The import stops without writing if any imported text contains a link, email address or phone number.
 - The command exits with code 1 if the file is unusable, any record was skipped, or any product failed. Each product is written in its own transaction, so one failure never leaves half a product.
 
+## Product images
+
+Put the photos in a folder (the `images/` folder in the project root works; it is not committed) and run:
+
+```
+npm run images:import -- --dry-run     # shows what would match, changes nothing
+npm run images:import                  # copies the photos into public/images/products and links them to products
+npm run images:import -- --replace     # also replaces images that products already have
+```
+
+- A photo belongs to the product whose model number (SKU) is its file name. Capitals, dashes, spaces and dots are ignored, and the noise that web uploads add is stripped: a doubled extension (`.jpg.jpg`), an upload stamp (`-e1740813313449`), a size (`-1000x1000`) and a picture number (`-3`).
+- If a model has several photos, the plain name wins, then the lowest picture number. Both are listed in the summary.
+- Files that match no product, or match two products, are listed and skipped. Nothing is guessed.
+- A product that already has an image keeps it unless you use `--replace`. Saving images never marks a product as reviewed.
+- Only `.jpg`, `.jpeg`, `.png` and `.webp` files up to 8 MB are used.
+- `images/` and `public/images/products/` are in `.gitignore`, so the photos stay out of the public repository. Copy `public/images/products/` to the server yourself when you deploy.
+
 ## Tests
 
 - `npm test` runs the unit and page tests (no database needed), including the catalogue import tests.

@@ -16,7 +16,8 @@
     "catalogue:import": "node scripts/import-catalogue.js",
     "admin:setup": "node scripts/admin-setup.js",
     "test": "node --test tests/*.test.js",
-    "test:db": "node --test tests/db/*.test.js"
+    "test:db": "node --test tests/db/*.test.js",
+    "images:import": "node scripts/import-images.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

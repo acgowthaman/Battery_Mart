@@ -4,4 +4,8 @@ node_modules/
 coverage/
 .venv/
 data/
-
+# Product photos: the staging folder and the copies the image import makes. They are other people's photos
+# until you have the right to use them, so they stay out of this public repository. Remove the second line
+# only if you want the photos in git (for example, to deploy from it).
+/images/
+/public/images/products/
